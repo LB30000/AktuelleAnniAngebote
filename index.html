@@ -59,7 +59,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 .regal h2{margin:20px 0 2px}.regal .r{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*max(16px,3vw));padding:10px max(16px,3vw);scroll-padding-inline:max(16px,3vw);scrollbar-width:none}.regal .k{flex:none;width:min(62vw,230px);scroll-snap-align:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:20px 12px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 18px}}
-button,.ez,.a summary{-webkit-tap-highlight-color:transparent;transition:transform .12s}.btn:active,.k .o:active,.k .p:active,.reg button:active,.hc button:active,.fg button:active,.rund:active,.pp .o:active,nav button:active svg{transform:scale(.95)}.ez:active{transform:scale(.985)}dialog[open]{animation:hoch .24s cubic-bezier(.2,.8,.3,1)}@keyframes hoch{from{transform:translateY(40px);opacity:.3}}dialog.zieh{border-radius:24px 24px 0 0;overflow:hidden}dialog.zieh::backdrop{background:#1f3a2655!important}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}img,svg{-webkit-user-drag:none;pointer-events:none}button,.ez,.a summary{-webkit-tap-highlight-color:transparent;transition:transform .12s}.btn:active,.k .p:active,.reg button:active,.hc button:active,.fg button:active,.rund:active,nav button:active svg{transform:scale(.95)}.ez:active{transform:scale(.985)}dialog[open]{animation:hoch .24s cubic-bezier(.2,.8,.3,1)}@keyframes hoch{from{transform:translateY(40px);opacity:.3}}dialog.zieh{border-radius:24px 24px 0 0;overflow:hidden}dialog.zieh::backdrop{background:#1f3a2655!important}
 .k{position:relative}.k .o{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:18px}
 .pic{display:block;position:relative;z-index:0;isolation:isolate;overflow:hidden;width:100%;border-radius:18px;aspect-ratio:4/3;background:var(--soft)}.pic img{display:block;width:100%;height:100%;object-fit:cover}.pic .vorn{position:absolute;inset:0;z-index:3}.pic .auf{position:absolute;height:auto;object-fit:contain;transform:translateY(-50%);filter:drop-shadow(0 2px 2px rgba(60,40,10,.28))}
 .k h3{font-size:17px;line-height:1.2;margin:9px 0 3px;text-wrap:balance}.lang{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}.k small{display:block}
@@ -583,6 +583,11 @@ const ende=e=>{if(!T)return;const t=T,ms=Math.max(1,e.timeStamp-t.t);
   const a=beweg(d,[{transform:von||'none'},{transform:ja?'translateY(100%)':'none'}],ja?170:200);if(a){a.onfinish=fertig;if(ja)a.effect.updateTiming({fill:'forwards'}),d.addEventListener('close',()=>a.cancel(),{once:true})}else fertig()}
  else los0()};
 document.addEventListener('touchend',ende);document.addEventListener('touchcancel',ende);
+// Gedrückt halten tut nichts: keine Vorschau, kein Markieren, kein Verschieben, und Loslassen öffnet nichts
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea')&&matchMedia('(pointer:coarse)').matches)e.preventDefault()});
+document.addEventListener('dragstart',e=>e.preventDefault());
+let druckT=0,lang=false;document.addEventListener('pointerdown',e=>{druckT=e.timeStamp;lang=false},true);document.addEventListener('pointerup',e=>{lang=e.pointerType==='touch'&&e.timeStamp-druckT>500},true);
+document.addEventListener('click',e=>{if(lang&&e.isTrusted&&e.target.closest('.k .o,.k .p,.pp .o,.a summary,.a>button')){e.preventDefault();e.stopPropagation()}lang=false},true);
 // Minuten laufen weiter, solange man + oder − gedrückt hält
 let lauft;const haltAus=()=>{clearTimeout(lauft);clearInterval(lauft)};document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-a=eigm]');haltAus();if(b)lauft=setTimeout(()=>{lauft=setInterval(()=>{if(!b.isConnected)return haltAus();AK.eigm(b.dataset.i);fuehl(4)},90)},420)});for(const x of['pointerup','pointercancel','pointerleave'])document.addEventListener(x,haltAus);
 const FUEHL=new Set(['ein','plus','heim','timer','eigs','schritt','gekocht','port','pers','vn','vor','uhrweg','uhrgut','fertig','tausch','f']);
