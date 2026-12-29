@@ -59,7 +59,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 .regal h2{margin:20px 0 2px}.regal .r{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:calc(-1*max(16px,3vw));padding:10px max(16px,3vw);scroll-padding-inline:max(16px,3vw);scrollbar-width:none}.regal .k{flex:none;width:min(62vw,230px);scroll-snap-align:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:20px 12px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 18px}}
-.k .o,.a summary,.pp .o{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}button,.ez,.a summary{-webkit-tap-highlight-color:transparent;transition:transform .12s}.btn:active,.k .o:active,.k .p:active,.reg button:active,.hc button:active,.fg button:active,.rund:active,.pp .o:active,nav button:active svg{transform:scale(.95)}.ez:active{transform:scale(.985)}dialog[open]{animation:hoch .24s cubic-bezier(.2,.8,.3,1)}@keyframes hoch{from{transform:translateY(40px);opacity:.3}}dialog.zieh{border-radius:24px 24px 0 0;overflow:hidden}dialog.zieh::backdrop{background:#1f3a2655!important}
+button,.ez,.a summary{-webkit-tap-highlight-color:transparent;transition:transform .12s}.btn:active,.k .o:active,.k .p:active,.reg button:active,.hc button:active,.fg button:active,.rund:active,.pp .o:active,nav button:active svg{transform:scale(.95)}.ez:active{transform:scale(.985)}dialog[open]{animation:hoch .24s cubic-bezier(.2,.8,.3,1)}@keyframes hoch{from{transform:translateY(40px);opacity:.3}}dialog.zieh{border-radius:24px 24px 0 0;overflow:hidden}dialog.zieh::backdrop{background:#1f3a2655!important}
 .k{position:relative}.k .o{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:18px}
 .pic{display:block;position:relative;z-index:0;isolation:isolate;overflow:hidden;width:100%;border-radius:18px;aspect-ratio:4/3;background:var(--soft)}.pic img{display:block;width:100%;height:100%;object-fit:cover}.pic .vorn{position:absolute;inset:0;z-index:3}.pic .auf{position:absolute;height:auto;object-fit:contain;transform:translateY(-50%);filter:drop-shadow(0 2px 2px rgba(60,40,10,.28))}
 .k h3{font-size:17px;line-height:1.2;margin:9px 0 3px;text-wrap:balance}.lang{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}.k small{display:block}
@@ -549,7 +549,7 @@ function alles(){const a=document.activeElement,k=a?.dataset?.a&&[a.dataset.a,a.
 $('fd').addEventListener('click',e=>{if(e.target===$('fd'))$('fd').close()});
 const tu=(fn,t)=>{const alt=JSON.stringify(S);fn();alles();if(t)meldung(typeof t==='function'?t():t,alt)};
 // ---------- Navigation: Zurück-Taste des Handys schließt Rezepte ----------
-// ---------- Unsichtbare Bedienung: wischen, halten, ziehen, vibrieren ----------
+// ---------- Unsichtbare Bedienung: wischen, ziehen, vibrieren ----------
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);let fuehlT;
 const fuehl=(ms=8)=>{try{if(IOS){if(!fuehlT){fuehlT=document.createElement('label');fuehlT.style.cssText='position:fixed;left:-99px;opacity:0;pointer-events:none';fuehlT.setAttribute('aria-hidden','true');fuehlT.innerHTML='<input type="checkbox" switch tabindex="-1">';fuehlT.addEventListener('click',e=>e.stopPropagation());document.body.append(fuehlT)}fuehlT.click()}else navigator.vibrate?.(ms)}catch(e){}};
 const beweg=(el,f,ms=200)=>{if(!RUHIG.matches)return el?.animate?.(f,{duration:ms,easing:'cubic-bezier(.2,.8,.3,1)'})};
@@ -564,12 +564,11 @@ function nachbar(r){
  if(S.v==='liste'&&lHeim!==(r>0))return()=>{AK.ltab(r>0?'1':'0')};
  const z=TABS[TABS.indexOf(S.v)+r];return z?()=>geh(z):null}
 const teileW=()=>route[0]==='k'?[$('db').querySelector('.ks')]:route[0]==='g'?unterReiter():S.v==='liste'&&($('ll'))&&T.zielHeim?[$('ll')]:[$('v-'+S.v)];
-let T=null,gehalten=0;const los0=()=>{if(T){clearTimeout(T.halt);T.els?.forEach(e=>{e.style.transform='';e.style.opacity=''})}T=null};
-document.addEventListener('touchstart',e=>{los0();if(gehalten===1/0)gehalten=0;if(e.touches.length>1||!D)return;const p=e.touches[0],z=e.target;z.addEventListener('touchend',ende,{once:true});const dlg=$('fd').open?$('fd'):$('d').open?$('d'):null,roll=dlg===$('fd')?$('fb'):dlg;
- T={x:p.clientX,y:p.clientY,t:e.timeStamp,quer:p.clientX>24&&p.clientX<innerWidth-24&&!z.closest('.regal .r,.chips,nav,#schweb')&&!(z===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(z.tagName)&&z.type!=='checkbox'),dlg,roll,oben:!!dlg&&roll.scrollTop<=0&&route[0]!=='k'&&!z.closest('input,select,textarea')||dlg===$('fd')&&roll.scrollTop<=0};
- const karte=!dlg&&z.closest('.k .o,.a summary,.pp .o');if(karte)T.halt=setTimeout(()=>{if(!T)return;gehalten=1/0;fuehl(18);beweg(karte,[{transform:'scale(1)'},{transform:'scale(.95)'},{transform:'scale(1)'}],240);const i=karte.dataset.i,a=karte.closest('details')?.dataset.o;if(a)AK.plus(a);else if(karte.closest('.pp'))AK.mehrP(i);else AK.ein(i);T=null},480)},{passive:true});
+let T=null;const los0=()=>{if(T){T.els?.forEach(e=>{e.style.transform='';e.style.opacity=''})}T=null};
+document.addEventListener('touchstart',e=>{los0();if(e.touches.length>1||!D)return;const p=e.touches[0],z=e.target;z.addEventListener('touchend',ende,{once:true});const dlg=$('fd').open?$('fd'):$('d').open?$('d'):null,roll=dlg===$('fd')?$('fb'):dlg;
+ T={x:p.clientX,y:p.clientY,t:e.timeStamp,quer:p.clientX>24&&p.clientX<innerWidth-24&&!z.closest('.regal .r,.chips,nav,#schweb')&&!(z===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(z.tagName)&&z.type!=='checkbox'),dlg,roll,oben:!!dlg&&roll.scrollTop<=0&&route[0]!=='k'&&!z.closest('input,select,textarea')||dlg===$('fd')&&roll.scrollTop<=0};},{passive:true});
 document.addEventListener('touchmove',e=>{if(!T)return;if(e.touches.length>1)return los0();const p=e.touches[0],dx=p.clientX-T.x,dy=p.clientY-T.y;
- if(!T.art){if(Math.hypot(dx,dy)<9)return;clearTimeout(T.halt);
+ if(!T.art){if(Math.hypot(dx,dy)<9)return;
   if(T.quer&&Math.abs(dx)>Math.abs(dy)*1.4&&!$('fd').open){T.art='quer';T.zielHeim=S.v==='liste'&&!route&&lHeim!==(dx<0);T.els=teileW().filter(Boolean);KA?.stopp()}
   else if(T.oben&&dy>0&&dy>Math.abs(dx)*1.4)T.art='zieh';else{T=null;return}
   T.x=p.clientX;T.y=p.clientY;return e.cancelable&&e.preventDefault()}
@@ -578,15 +577,12 @@ document.addEventListener('touchmove',e=>{if(!T)return;if(e.touches.length>1)ret
   if(!route&&f&&!T.zielHeim)document.querySelector('nav').style.setProperty('--n',TABS.indexOf(S.v)-Math.max(-1,Math.min(1,dx/innerWidth)));
   const weit=!!f&&Math.abs(dx)>70;if(weit&&!T.weit)fuehl(6);T.weit=weit}
  else{T.dy=Math.max(0,dy);T.els=[T.dlg];T.dlg.classList.add('zieh');T.dlg.style.transform=`translateY(${T.dy*.8}px)`;const weit=T.dy>120;if(weit&&!T.weit)fuehl(6);T.weit=weit}},{passive:false});
-const ende=e=>{if(gehalten===1/0)gehalten=Date.now();if(!T)return;const t=T,ms=Math.max(1,e.timeStamp-t.t);clearTimeout(t.halt);
+const ende=e=>{if(!T)return;const t=T,ms=Math.max(1,e.timeStamp-t.t);
  if(t.art==='quer'){const v=Math.abs(t.dx||0)/ms;const ja=e.type==='touchend'&&t.f&&(Math.abs(t.dx)>70||Math.abs(t.dx)>26&&v>.4);const w=t.els[0]?.style.transform;los0();if(ja)t.f();else{t.els.forEach(x=>beweg(x,[{transform:w||'none'},{transform:'none'}],180));document.querySelector('nav').style.setProperty('--n',TABS.indexOf(S.v))}}
  else if(t.art==='zieh'){const ja=e.type==='touchend'&&(t.dy>120||t.dy>40&&t.dy/ms>.5),d=t.dlg,von=d.style.transform;los0();const fertig=()=>{d.classList.remove('zieh');if(ja)d===$('fd')?d.close():zu()};
   const a=beweg(d,[{transform:von||'none'},{transform:ja?'translateY(100%)':'none'}],ja?170:200);if(a){a.onfinish=fertig;if(ja)a.effect.updateTiming({fill:'forwards'}),d.addEventListener('close',()=>a.cancel(),{once:true})}else fertig()}
  else los0()};
 document.addEventListener('touchend',ende);document.addEventListener('touchcancel',ende);
-// Nach Halten oder Wischen zählt das Loslassen nicht als Tippen
-document.addEventListener('click',e=>{if((gehalten===1/0||Date.now()-gehalten<350)&&e.isTrusted){gehalten=0;e.preventDefault();e.stopPropagation()}},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.k .o,.a summary,.pp .o')&&matchMedia('(pointer:coarse)').matches)e.preventDefault()});
 // Minuten laufen weiter, solange man + oder − gedrückt hält
 let lauft;const haltAus=()=>{clearTimeout(lauft);clearInterval(lauft)};document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-a=eigm]');haltAus();if(b)lauft=setTimeout(()=>{lauft=setInterval(()=>{if(!b.isConnected)return haltAus();AK.eigm(b.dataset.i);fuehl(4)},90)},420)});for(const x of['pointerup','pointercancel','pointerleave'])document.addEventListener(x,haltAus);
 const FUEHL=new Set(['ein','plus','heim','timer','eigs','schritt','gekocht','port','pers','vn','vor','uhrweg','uhrgut','fertig','tausch','f']);
