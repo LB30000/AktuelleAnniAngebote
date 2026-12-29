@@ -20,11 +20,7 @@ document.addEventListener('click',async e=>{const w=e.target.closest('[data-w]')
  if(w==='weg'){try{localStorage.setItem(MERK,'1')}catch(x){}$('inst').hidden=true}
  if(w==='inst'&&frage){frage.prompt();await frage.userChoice;frage=null;zeig()}
  if(w==='gib'){const t={title:'Frei kochen Jena',text:'Laktose- und glutenfrei kochen mit den Angeboten der Woche',url};if(navigator.share)navigator.share(t).catch(()=>{});else{try{await navigator.clipboard.writeText(url);$('gib').textContent='Link kopiert'}catch(x){$('gib').textContent=url}setTimeout(()=>$('gib').textContent='App weitergeben',4000)}}});
-// ---------- Offline und frische Angebote ----------
+// ---------- Offline (frische Angebote holt die App selbst, siehe laden() in index.html) ----------
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{});
  addEventListener('load',()=>setTimeout(async()=>{try{const r=await navigator.serviceWorker.ready,d=await(await fetch('daten.json')).json();r.active.postMessage({holen:[...new Set(d.gerichte.map(g=>'g/'+(g.bild||g.id)+'.webp'))]})}catch(e){}},5000))}
-let stand;const lies=async()=>{const r=await fetch('daten.json',{cache:'no-cache'});return r.ok?r.text():null};
-addEventListener('load',()=>lies().then(t=>stand=t).catch(()=>{}));
-// Die App bleibt auf dem Handy oft tagelang offen: beim Zurückkommen nach neuen Angeboten sehen
-let zuletzt=Date.now();document.addEventListener('visibilitychange',async()=>{if(document.hidden||Date.now()-zuletzt<18e5)return;zuletzt=Date.now();try{const t=await lies();if(t&&stand&&t!==stand&&!document.querySelector('dialog[open]')&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))location.reload()}catch(e){}});
 })();

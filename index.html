@@ -142,8 +142,9 @@ nav i{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;height:20px;
 const $=i=>document.getElementById(i),SE=$('seite'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const eur=x=>Number(x).toFixed(2).replace('.',',')+' €';
 const tag=d=>{const[y,m,t]=d.split('-').map(Number);return new Date(y,m-1,t)};
-const dt=d=>tag(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
-const jetzt=new Date(),heute=new Date(jetzt.getFullYear(),jetzt.getMonth(),jetzt.getDate());
+const DF=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'numeric'}),DT={},dt=d=>DT[d]??=DF.format(tag(d)); // gemerkt, weil dieselben Tage hundertfach vorkommen
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+let HEUTE=iso(new Date()),heute=tag(HEUTE); // einlesen() stellt beides neu, wenn die App über Mitternacht offen bleibt
 // ---------- Gemalte Bilder: z/ einzelne Zutaten, g/ fertige Gerichte (Verzeichnis in bilder.json) ----------
 const RX=[['pizza',/pizza(?!liebe)|piccolini/],['eis',/\beis\b|frozen|dessert/],['brot',/berliner|schnecken|windbeutel|torte|baguette|sahne-rolle|brot|brötchen/],['fleisch',/schinkenschnitzel|schinkenbraten/],['moehre',/buttergemüse/],['hack',/hack|frikadell|\bburger|hamburger|cheeseburger/],['wurst',/wurst|würst|cabanossi|krakauer/],['schinken',/schinken|speck|bacon|salami|aufschnitt|mortadella|kasseler|kaiserfleisch|pökel/],['knoblauch',/knoblauch/],['lauch',/lauch|porree|frühlingszwiebel/],['gefluegel',/hähnchen|huhn|hühn|pute|geflügel|\bente|gans|gänse|wachtel/],['fleisch',/lachsbraten|steak|schnitzel|gulasch|bauch|rücken|fleisch|rind|schwein|lamm|braten|rippchen|zunge|geschnetz|roastbeef|entrecôte|filet vom|kalb|wild|reh/],['muschel',/muschel/],['garnele',/garnele|crevette|gambas/],['fisch',/lachs|fisch|hering|heilbutt|karpfen|forelle|kabeljau|zander|matjes|filegro|dorade|scholle/],['kartoffel',/kartoffel|drilling|gnocchi|klöße|knödel|pommes/],['avocado',/avocado|guacamole/],['mais',/mais(?!stärke)/],['paprika',/paprika(?!pulver| edel)/],['broccoli',/bro[ck]+oli/],['blumenkohl',/blumenkohl/],['aubergine',/aubergine/],['spargel',/spargel/],['kuerbis',/kürbis/],['bohnen',/grüne bohnen|buschbohnen|zuckerschote|erbsen(?!mehl)/],['kohl',/weißkohl|rotkohl|wirsing|spitzkohl|chinakohl|rosenkohl|grünkohl|kohlrabi|kraut/],['zucchini',/zucchini/],['gurke',/gurke/],['moehre',/möhre|karotte/],['knoblauch',/knoblauch/],['ingwer',/ingwer/],['zwiebel',/zwiebel|schalotte/],['radieschen',/radies|rettich|rote bete/],['tomate',/tomat/],['spinat',/spinat|rucola|mangold|feldsalat/],['kraeuter',/kräuter|petersilie|basilikum|koriander|dill|schnittlauch|minze/],['salat',/salat/],['limette',/limette/],['zitrone',/zitrone/],['orange',/orange|clementine|mandarine|pomelo|grapefruit|satsuma/],['pilz',/pilz|champignon|pfifferling/],['birne',/birne/],['apfel',/apfel|äpfel|granat/],['pflaume',/pflaume|zwetschge|dattel|feige/],['erdbeere',/erdbeer|himbeer|kirsche/],['trauben',/traube/],['kiwi',/kiwi/],['banane',/banane/],['ananas',/ananas|mango|melone|papaya|litschi/],['beere',/beere/],['ei',/\bei(er)?\b/],['reis',/\breis/],['kichererbsen',/kichererbse|linse|bohne|hummus/],['kaese',/käse|gouda|raclette|gruy|feta|mozzarella|camembert|leerdammer|milram/],['butter',/butter|margarine/],['milch',/joghurt|quark|milch|creme/],['glas',/soße|sauce|ketchup|pesto|passata|dip\b|glas\b/]];
 const KIC={'Milch und Butter':'milch','Brot und Backen':'brot','Süßes':'schoko','Knabbern':'chips','Getränke':'saft'};
@@ -160,9 +161,12 @@ function pic(g){const b=GB[g.bild]?g.bild:GB[g.id]?g.id:'';if(b)return `<div cla
 const KEY='freikochen-jena',S={v:'gerichte',q:'',f:[],sort:'preis',m:'alle',tag:'',alles:false,woche:'',pers:2,port:{},plan:{},fertig:{},man:[],x:{},weg:{},da:{},vn:3,vm:'alle',vv:false,uhr:[],schritt:{},katzen:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(S.vv===true)S.vv='veggie';
+// Früher hieß es „Senf, glutenfrei“: gemerkte Einträge mitnehmen
+const umbenannt=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k.replace(/, ((?:gluten|laktose)frei[^,]*)$/,' ($1)'),v]));
+for(const k of['da','x','weg'])S[k]=umbenannt(S[k]);
 if(S.liste){S.man=S.liste.map(l=>l.o?{o:l.o}:{t:l.t});delete S.liste}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let D,O={},M={},G={},aq='';
+let D,O={},M={},G={},GA={},aq=''; // GA: Angebot -> Gerichte, die es nutzen
 // ---------- Mengen: {300} wird umgerechnet, {1!} aufgerundet, [Zwiebel|Zwiebeln] folgt der Zahl. Basis: 2 Personen ----------
 const BR={0.25:'¼',0.5:'½',0.75:'¾'};
 const zahl=(x,rest,auf)=>{if(auf)x=Math.ceil(x-1e-6);else if(/^ (g|ml)\b/.test(rest))x=Math.max(5,x<100?Math.round(x/5)*5:Math.round(x/10)*10);else x=Math.max(.25,Math.round(x*4)/4);const i=Math.floor(x),r=x-i;return[x,r?(i||'')+BR[r]:String(i)]};
@@ -280,6 +284,8 @@ ingwer~0.25~4
 vanille~0.25~4
 honig|senf|ketchup|tamari|sirup~0.15~4
 olivenöl|sesamöl~0.15~2
+maisstärke~0.10~2
+sesam|wacholder~0.15~4
 öl\b|rapsöl|essig|balsamico~0.10~2`.split('\n').map(z=>{const f=z.split('~');return{re:new RegExp('(^|[ -])(glutenfreies )?('+f[0]+')','i'),p:+f[1],g:+f[2],ganz:1,ohne:1}});
 const WM={};let EIG={}; // eigene Preise aus dem Gericht: "pv":{"Zutat":[Preis,Packung,ganz,Stückgewicht]}
 const ware=(rest,n)=>{const e=Object.entries(EIG).find(([k])=>rest.toLowerCase().includes(k.toLowerCase())),t=rest.replace(/\[([^|\]]*)\|[^\]]*\]/g,'$1').trim();
@@ -288,25 +294,27 @@ const ware=(rest,n)=>{const e=Object.entries(EIG).find(([k])=>rest.toLowerCase()
  const u=t.match(/^(kg|g|ml|l|EL|TL)\b/)?.[1],el=/stärke|mehl|brösel|flocken|zucker|pulver|edelsüß|kerne|nüsse|schnittlauch|petersilie/i.test(t)?9:/honig|sirup|mus\b|mark\b|senf|ketchup|mayonnaise|preisel/i.test(t)?20:14;
  return{x,m:u?n*({kg:1000,g:1,ml:1,l:1000,EL:el,TL:el/3})[u]:n*(x.st||x.g)}};
 const wareP=(x,m)=>x.p*(x.ganz?Math.max(1,Math.ceil(m/x.g-.03)):m/x.g);
-const mengeV=v=>{const m=v.match(/^\{([\d.]+)!?\}(.*)$/);return m?[m[2],+m[1]]:[v,null]};
-const rest=plan=>{const m=new Map();for(const[id,p]of Object.entries(plan))G[id]?.v.forEach(v=>{const h=heimK(v);if(h&&hatDa(h))return;const[r,n]=mengeV(v),w=ware(r,n===null?null:n*p/2);if(w)m.set(w.x,(m.get(w.x)||0)+(w.x.ohne?p:w.m))});let s=0;for(const[x,a]of m)s+=wareP(x,a);return s};
+// Ware zu einer Rezeptzeile. {1!} zählt wie im Text aufgerundet
+const wareV=(v,f)=>{const m=v.match(/^\{([\d.]+)(!?)\}(.*)$/);return m?ware(m[3],m[2]?Math.ceil(m[1]*f-1e-6):m[1]*f):ware(v,null)},daheim=v=>{const h=heimK(v);return !!h&&hatDa(h)};
+const rest=plan=>{const m=new Map();for(const[id,p]of Object.entries(plan))G[id]?.v.forEach(v=>{if(daheim(v))return;const w=wareV(v,p/2);if(w)m.set(w.x,(m.get(w.x)||0)+(w.x.ohne?p:w.m))});let s=0;for(const[x,a]of m)s+=wareP(x,a);return s};
 const wert=(plan,alt)=>Object.entries(korb(plan)).reduce((a,[o,n])=>a+(alt&&O[o].alt||O[o].p)*packs(O[o],n),0);
 const kosten=(g,p=pers(g))=>wert({[g.id]:p})+rest({[g.id]:p}),vorher=(g,p=pers(g))=>wert({[g.id]:p},1);
 const rabatt=(g,p=pers(g))=>{const v=vorher(g,p);return v?Math.round((1-wert({[g.id]:p})/v)*100):0};
 const extra=g=>{const m={...S.plan,[g.id]:pers(g)};return wert(m)+rest(m)-wert(S.plan)-rest(S.plan)};
 // ---------- Laufzeiten: jedes Angebot hat eigene, sie dürfen sich überschneiden. Ein Gericht geht nur, solange alle Zutaten im Angebot sind ----------
 const lauf=g=>g.z.reduce(([v,b],z)=>{const o=O[z.o];return o?[o.von>v?o.von:v,o.bis<b?o.bis:b]:[v,b]},['0000','9999']);
-const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),HEUTE=iso(heute);
 let NOCH=false; // gibt es überhaupt noch laufende oder kommende Angebote?
 const gilt=([v,b])=>v<=b&&(!NOCH||b>=HEUTE)&&(!S.tag||v<=S.tag&&b>=S.tag);
 const hin=([v,b])=>{const t=[];if(v>D.von&&v>HEUTE)t.push((b<D.bis?'':'erst ')+'ab '+dt(v));if(b<D.bis&&b>=HEUTE)t.push('nur bis '+dt(b));return t.length?`<small class="ab">${t.join(', ')}</small>`:''};
-const FREI=/-(01-01|05-01|10-03|10-31|12-25|12-26)$/;
-function tage(){const l=[];for(let t=new Date(Math.max(+heute,+tag(D.von)));iso(t)<=D.bis&&l.length<14;t.setDate(t.getDate()+1))if(t.getDay()&&!FREI.test(iso(t)))l.push(iso(t));if(!l.includes(S.tag))S.tag='';
+// Feiertage in Thüringen: feste und die, die an Ostern hängen
+const FREI=/-(01-01|05-01|09-20|10-03|10-31|12-25|12-26)$/,ostern=j=>{const a=j%19,b=j/100|0,c=j%100,d=(19*a+b-(b>>2)-((b-((b+8)/25|0)+1)/3|0)+15)%30,e=(32+2*(b%4)+2*(c>>2)-d-c%4)%7,f=d+e-7*((a+11*d+22*e)/451|0)+114;return new Date(j,(f/31|0)-1,f%31+1)},
+ feiertag=t=>FREI.test(iso(t))||[-2,1,39,50].some(n=>{const o=ostern(t.getFullYear());o.setDate(o.getDate()+n);return iso(o)===iso(t)});
+function tage(){const l=[];for(let t=new Date(Math.max(+heute,+tag(D.von)));iso(t)<=D.bis&&l.length<14;t.setDate(t.getDate()+1))if(t.getDay()&&!feiertag(t))l.push(iso(t));if(!l.includes(S.tag))S.tag='';
  for(const i of['tagG','tagA']){$(i).innerHTML='<option value="">Einkauf: egal wann</option>'+l.map(x=>`<option value="${x}">Einkauf: ${dt(x)}</option>`).join('');$(i).value=S.tag}}
 // ---------- Einkaufsliste: entsteht aus dem Plan plus eigenen Einträgen ----------
 // Zu Hause: nur echte Basics. Name, Muster, von Anfang an da. Was hier da ist, kommt nicht auf die Liste und zählt nicht zum Preis
-const HEIM=[['Salz',/^salz\b/i,1],['Pfeffer',/^pfeffer/i,1],['Olivenöl',/^olivenöl/i,1],['Öl',/^(?:raps|sonnenblumen|brat|pflanzen)?öl(?![a-zäöü])/i,1],['Essig',/essig/i,1],['Zucker',/^(?:brauner )?zucker/i,1],['Paprikapulver',/^paprika(?:pulver| edelsüß| rosenscharf)/i,1],['Oregano',/^oregano/i,1],['Chili',/^chili/i,1],['Currypulver, glutenfrei',/^curry/i,1],['Kreuzkümmel',/^kreuzkümmel/i,1],['Kümmel',/^kümmel/i,1],['Muskat',/^muskat/i,1],['Zimt',/^zimt/i,1],['Lorbeer',/^lorbeer/i,1],['Majoran und Thymian',/^(?:majoran|thymian|rosmarin)/i,1],
- ['Knoblauch',/^knoblauch/i,0],['Senf, glutenfrei',/^senf/i,0],['Honig',/^honig/i,0],['Brühe, glutenfrei und laktosefrei',/brühe/i,0],['Maisstärke',/^maisstärke/i,0]],HM={};
+const HEIM=[['Salz',/^salz\b/i,1],['Pfeffer',/^pfeffer/i,1],['Olivenöl',/^olivenöl/i,1],['Öl',/^(?:raps|sonnenblumen|brat|pflanzen)?öl(?![a-zäöü])/i,1],['Essig',/essig/i,1],['Zucker',/^(?:brauner )?zucker/i,1],['Paprikapulver',/^paprika(?:pulver| edelsüß| rosenscharf)/i,1],['Oregano',/^oregano/i,1],['Chili',/^chili/i,1],['Currypulver (glutenfrei)',/^curry/i,1],['Kreuzkümmel',/^kreuzkümmel/i,1],['Kümmel',/^kümmel/i,1],['Muskat',/^muskat/i,1],['Zimt',/^zimt/i,1],['Lorbeer',/^lorbeer/i,1],['Majoran und Thymian',/^(?:majoran|thymian|rosmarin)/i,1],
+ ['Knoblauch',/^knoblauch/i,0],['Senf (glutenfrei)',/^senf/i,0],['Honig',/^honig/i,0],['Brühe (glutenfrei und laktosefrei)',/brühe/i,0],['Maisstärke',/^maisstärke/i,0]],HM={};
 const heimK=r=>HM[r]!==undefined?HM[r]:HM[r]=(t=>{const i=HEIM.findIndex(x=>x[1].test(t)&&!/gurke/i.test(t));return i<0?'':'h:'+HEIM[i][0]})(r.replace(/^\{[^}]*\}/,'').replace(/^!/,'').trim().replace(/^(?:kg|g|ml|l|EL|TL) /,'').replace(/^(?:heiße|kräftige) /,'')),hatDa=k=>S.da[k]??!!HEIM.find(x=>'h:'+x[0]===k)?.[2];
 const teile=r=>{const m=r.match(/^\{([\d.]+)(!?)\}(.*)$/);return m?['v:'+(/^ (?:Eier|\[Ei\|Eier\])$/.test(m[3])?'! [Ei|Eier]':m[2]+m[3]),+m[1]]:['v:'+r,0]},kV=r=>heimK(r)||teile(r)[0];
 function posten(){const L=new Map(),add=(k,a,x)=>{const e=L.get(k)||{k,a:0,...x};e.a+=a;L.set(k,e)};
@@ -323,7 +331,7 @@ function planen(id,p){const vor=Object.fromEntries(posten().map(e=>[e.k,e.n])),n
  if(p&&neu)S.man=S.man.filter(m=>!m.o||!G[id].z.some(z=>z.o===m.o));
  const noch=new Set(Object.keys(S.plan).flatMap(i=>G[i]?[...G[i].z.map(z=>'o:'+z.o),...G[i].v.map(kV)]:[]));
  const nach=Object.fromEntries(posten().map(e=>[e.k,e.n]));
- for(const k of [...G[id].z.map(z=>'o:'+z.o),...G[id].v.map(kV)]){if(!noch.has(k)){delete S.weg[k];delete S.x[k]}else if((nach[k]||0)>(vor[k]||0)+1e-6)delete S.x[k]}}
+ for(const k of [...G[id].z.map(z=>'o:'+z.o),...G[id].v.map(kV)]){if(!noch.has(k)){delete S.weg[k];delete S.x[k]}else if((nach[k]||0)>(vor[k]||0)+1e-6)delete S.x[k];else if(p&&neu&&S.weg[k]===0)delete S.weg[k]}}
 function weg(k){const e=posten().find(y=>y.k===k);if(!e)return;S.man=S.man.filter(m=>'o:'+m.o!==k&&'t:'+m.t!==k);delete S.x[k];if(posten().some(y=>y.k===k))S.weg[k]=(S.weg[k]||0)+e.n}
 // Was abgehakt ist, räumt sich nach ein paar Stunden von selbst weg. Leere Basics sind danach wieder da
 function aufraeumen(){if(!Object.keys(S.x).length||Date.now()-(S.xt||0)<216e5)return false;for(const e of posten())if(S.x[e.k]&&!e.da){if(e.leer)delete S.da[e.h];else weg(e.k)}S.x={};return true}
@@ -336,7 +344,6 @@ const regler=(a,i,n,f,min,max)=>`<div class="reg" role="group"><button ${att(a,i
 const wahl=(s,l,w,t)=>`<select data-s="${s}" aria-label="${esc(t)}">${l.map(([k,n])=>`<option value="${esc(k)}" ${k===w?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
 let aStark=false;const ab=a=>a.alt?Math.round(100-a.p/a.alt*100):0;
 let reiter='zutaten',offenP='',vAuf=false;
-const chip=(a,i,t,an)=>`<button ${att(a,i)} aria-pressed="${!!an}">${esc(t)}</button>`;
 // Nur wirklich lange Wörter dürfen getrennt werden
 const name=(n,l=16)=>n.split(/([ -])/).map(w=>w.length>l?`<span class="lang">${esc(w)}</span>`:esc(w)).join('');
 const markt=g=>[...new Set(g.z.map(z=>O[z.o]&&M[O[z.o].m].name).filter(Boolean))].join(' + ');
@@ -406,7 +413,7 @@ const mehr=new Set();
 function vAngebote(){
  $('achips').innerHTML=wahl('m',[['alle','Alle Märkte'],...D.maerkte.map(m=>[m.id,m.name])],S.m,'Markt')+`<button ${att('astark')} aria-pressed="${aStark}">${aStark?'✓ ':''}Stark reduziert</button>`+`<button ${att('aalles')} aria-pressed="${S.alles}">${S.alles?'✓ ':''}Auch Unverträgliches</button>`;
  const q=aq.trim(),da=new Set(posten().map(e=>e.o)),su=suche(q,D.angebote.filter(a=>!NOCH||a.bis>=HEUTE),teileA),ueberall=su.l.map(e=>e.x),alle=ueberall.filter(a=>gilt([a.von,a.bis])&&(S.m==='alle'||a.m===S.m)&&(!aStark||ab(a)>=30)),wo=q?ueberall.filter(a=>S.alles||a.s!=='nein').length:0,ge=q?suche(q,D.gerichte.filter(g=>gilt(lauf(g))),teileG):{l:[]};if(su.unscharf&&ge.l.length&&!ge.unscharf)alle.length=0;const l=alle.filter(a=>S.alles||a.s!=='nein'),weg=alle.length-l.length,off=new Set([...document.querySelectorAll('.a details[open]')].map(e=>e.dataset.o));
- $('al').innerHTML=(q&&su.unscharf&&l.length?`<p class="dim" style="margin:14px 0 0">„${esc(q)}“ gibt es nicht genau so. Meintest du das?</p>`:'')+(aStark&&!q?l.length?['Mindestens 30 % reduziert']:[]:[...new Set(l.map(a=>a.kat))]).map(k=>{const fl=aStark&&!q,lk=fl?[...l].sort((a,b)=>ab(b)-ab(a)):q?l.filter(a=>a.kat===k):mische(l.filter(a=>a.kat===k)),kurz=!q&&!mehr.has(k)&&lk.length>(fl?40:8);return `<h2>${esc(k)}</h2>`+(fl&&['alle','rewe'].includes(S.m)?'<p class="dim rw">REWE nennt meist keinen alten Preis, deshalb ist hier kaum etwas von REWE dabei.</p>':'')+(kurz?lk.slice(0,fl?30:6):lk).map(a=>{const gs=D.gerichte.filter(g=>g.z.some(z=>z.o===a.id));return `<div class="a"><details data-o="${esc(a.id)}" ${off.has(a.id)?'open':''}><summary>${bild(a.n,a.kat)}<div><b>${name(nackt(a),13)}</b><small><span class="ma">${esc(M[a.m].name)}</span> · ${esc(a.lose?`je ${a.lose===1000?'kg':a.lose+' g'}, ${woher(a)}`:a.q).replace(/(\d) (?=\S)/g,'$1\u00a0')}</small>${hin([a.von,a.bis]).replace('<small','<br><small')}${a.s==='frei'?'':`<br><small class="${esc(a.s)}">${a.s==='nein'?'Passt nicht':'Packung prüfen'}</small>`}</div><div class="r"><span class="preis">${eur(a.p)}</span>${a.alt?`<small><s>${eur(a.alt)}</s></small>${ab(a)>=20?`<small class="proz">−${ab(a)} %</small>`:''}`:''}</div></summary><div class="mit"><small>${a.s==='frei'?'Von Natur aus laktose- und glutenfrei. ':''}${esc(a.info)}. Gilt ${dt(a.von)} bis ${dt(a.bis)}</small>${gs.length?`<p style="margin-top:8px">Daraus kochen:</p>${gs.map(g=>`<button ${att('auf',g.id)}>${esc(g.n)}${g.vegan?' (vegan)':g.veggie?' (vegetarisch)':''}</button>`).join('')}`:'<p class="dim">Dafür gibt es diese Woche kein Gericht.</p>'}</div></details><button ${att('plus',a.id)} aria-pressed="${da.has(a.id)}" aria-label="${esc(a.n)} auf die Einkaufsliste">${da.has(a.id)?'✓':'+'}</button></div>`}).join('')+(kurz?`<button class="btn z breit" style="margin-top:12px" ${att('mehr',k)}>Alle ${lk.length} zeigen</button>`:'')}).join('')+(l.length?'':`<div class="leer"><h2>${aStark?'Hier ist nichts stark reduziert':weg?'Nichts Passendes dabei':'Nichts gefunden'}</h2>${aStark?(S.m==='rewe'?'<p>REWE nennt im Prospekt meist keinen alten Preis.</p>':''):weg?'':wo?'':'<p>Such nach einem Produkt, einer Marke oder allgemein, zum Beispiel „Softdrink“ oder „Geflügel“.</p>'}</div>`)+(q&&wo>l.length?`<p style="margin-top:16px;text-align:center"><button class="btn z" ${att('amalle')}>Alle Märkte und Tage: ${wo} Treffer</button></p>`:'')+(q&&ge.l.length&&!ge.unscharf?`<p style="margin-top:12px;text-align:center"><button class="btn z" ${att('rueber','gerichte')}>${ge.l.length===1?'1 Gericht':ge.l.length+' Gerichte'} zu „${esc(q)}“ zeigen</button></p>`:'')+(weg&&q?`<p style="margin-top:16px;text-align:center"><button class="btn z" ${att('aalles')}>${weg===1?'1 Angebot':weg+' Angebote'} mit Gluten oder Laktose zeigen</button></p>`:'');
+ $('al').innerHTML=(q&&su.unscharf&&l.length?`<p class="dim" style="margin:14px 0 0">„${esc(q)}“ gibt es nicht genau so. Meintest du das?</p>`:'')+(aStark&&!q?l.length?['Mindestens 30 % reduziert']:[]:[...new Set(l.map(a=>a.kat))]).map(k=>{const fl=aStark&&!q,lk=fl?[...l].sort((a,b)=>ab(b)-ab(a)):q?l.filter(a=>a.kat===k):mische(l.filter(a=>a.kat===k)),kurz=!q&&!mehr.has(k)&&lk.length>(fl?40:8);return `<h2>${esc(k)}</h2>`+(fl&&['alle','rewe'].includes(S.m)?'<p class="dim rw">REWE nennt meist keinen alten Preis, deshalb ist hier kaum etwas von REWE dabei.</p>':'')+(kurz?lk.slice(0,fl?30:6):lk).map(a=>{const gs=GA[a.id]||[];return `<div class="a"><details data-o="${esc(a.id)}" ${off.has(a.id)?'open':''}><summary>${bild(a.n,a.kat)}<div><b>${name(nackt(a),13)}</b><small><span class="ma">${esc(M[a.m].name)}</span> · ${esc(a.lose?`je ${a.lose===1000?'kg':a.lose+' g'}, ${woher(a)}`:a.q).replace(/(\d) (?=\S)/g,'$1\u00a0')}</small>${hin([a.von,a.bis]).replace('<small','<br><small')}${a.s==='frei'?'':`<br><small class="${esc(a.s)}">${a.s==='nein'?'Passt nicht':'Packung prüfen'}</small>`}</div><div class="r"><span class="preis">${eur(a.p)}</span>${a.alt?`<small><s>${eur(a.alt)}</s></small>${ab(a)>=20?`<small class="proz">−${ab(a)} %</small>`:''}`:''}</div></summary><div class="mit"><small>${a.s==='frei'?'Von Natur aus laktose- und glutenfrei. ':''}${esc(a.info)}. Gilt ${dt(a.von)} bis ${dt(a.bis)}</small>${gs.length?`<p style="margin-top:8px">Daraus kochen:</p>${gs.map(g=>`<button ${att('auf',g.id)}>${esc(g.n)}${g.vegan?' (vegan)':g.veggie?' (vegetarisch)':''}</button>`).join('')}`:'<p class="dim">Dafür gibt es diese Woche kein Gericht.</p>'}</div></details><button ${att('plus',a.id)} aria-pressed="${da.has(a.id)}" aria-label="${esc(a.n)} auf die Einkaufsliste">${da.has(a.id)?'✓':'+'}</button></div>`}).join('')+(kurz?`<button class="btn z breit" style="margin-top:12px" ${att('mehr',k)}>Alle ${lk.length} zeigen</button>`:'')}).join('')+(l.length?'':`<div class="leer"><h2>${aStark?'Hier ist nichts stark reduziert':weg?'Nichts Passendes dabei':'Nichts gefunden'}</h2>${aStark?(S.m==='rewe'?'<p>REWE nennt im Prospekt meist keinen alten Preis.</p>':''):weg?'':wo?'':'<p>Such nach einem Produkt, einer Marke oder allgemein, zum Beispiel „Softdrink“ oder „Geflügel“.</p>'}</div>`)+(q&&wo>l.length?`<p style="margin-top:16px;text-align:center"><button class="btn z" ${att('amalle')}>Alle Märkte und Tage: ${wo} Treffer</button></p>`:'')+(q&&ge.l.length&&!ge.unscharf?`<p style="margin-top:12px;text-align:center"><button class="btn z" ${att('rueber','gerichte')}>${ge.l.length===1?'1 Gericht':ge.l.length+' Gerichte'} zu „${esc(q)}“ zeigen</button></p>`:'')+(weg&&q?`<p style="margin-top:16px;text-align:center"><button class="btn z" ${att('aalles')}>${weg===1?'1 Angebot':weg+' Angebote'} mit Gluten oder Laktose zeigen</button></p>`:'');
 }
 function vPlan(){
  const pl=Object.entries(S.plan).filter(([i])=>G[i]),auf=$('d-fertig')?.open,wa=wert(S.plan),sp=wert(S.plan,1)-wa,w=wa+rest(S.plan),po=pl.reduce((a,[,p])=>a+p,0),offen=pl.filter(([i])=>!S.fertig[i]).length;
@@ -428,7 +435,7 @@ function vListe(){
  $('lz').textContent=off.length?`Noch ${off.length} ${off.length===1?'Sache':'Sachen'}, etwa ${Math.max(1,Math.round(pr))} €`:im.length?'Alles im Wagen':'Nichts zu kaufen';$('n-liste').textContent=off.length||'';
  $('ltab').innerHTML=[[0,'Kaufen'],[1,'Zu Hause']].map(([k,t])=>`<button role="tab" ${att('ltab',k)} aria-selected="${lHeim===!!k}">${t}${!k&&off.length?` (${off.length})`:''}</button>`).join('');
  $('lteil').innerHTML=TEIL;$('lteil').hidden=!off.length;$('neu').hidden=lHeim;
- if(lHeim){const c=(x,b)=>{const k='h:'+x[0],a=hatDa(k),l=S.da[k]===false;return `<button ${att('heim',k)} aria-pressed="${a}" class="${l?'leer2':''}">${esc(x[0].split(',')[0])}${l?': leer':''}</button>`};
+ if(lHeim){const c=(x,b)=>{const k='h:'+x[0],a=hatDa(k),l=S.da[k]===false;return `<button ${att('heim',k)} aria-pressed="${a}" class="${l?'leer2':''}">${esc(x[0].split(' (')[0])}${l?': leer':''}</button>`};
   $('ll').innerHTML=`<p class="ht">Das ist immer da. Es kommt nicht auf die Liste und zählt nicht zum Preis. Ist etwas leer, tipp es an.</p><div class="hc">${HEIM.filter(x=>x[2]).map(c).join('')}</div><h2>Hast du das auch immer da?</h2><div class="hc">${HEIM.filter(x=>!x[2]).map(c).join('')}</div>`;return}
  const gr=[...D.maerkte.map(m=>[m.name,sicht.filter(e=>e.o&&O[e.o].m===m.id)]),['Egal wo',sicht.filter(e=>!e.o)]];
  $('ll').innerHTML=(L.length?'':`<div class="leer">${kbild('weiss','schlaf')}<h2>Deine Liste ist leer</h2><p>Plan ein Gericht ein, dann stehen alle Zutaten hier.</p><button class="btn" ${att('tab','gerichte')}>Gericht aussuchen</button></div>`)
@@ -439,8 +446,8 @@ function vListe(){
 // ---------- Rezept und Kochmodus ----------
 const UHR=$('uhr');let route='';const PFEIL='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-6px" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const ca=x=>'ca. '+eur(Math.max(.01,x));
-const zut=(g,f)=>{const P=[],reg=g.z.map(z=>{const o=O[z.o],n=o&&packs(o,z.u*f);if(o?.s==='check')P.push([o.n,o.info]);return `<div class="zt">${bild(o?.n||z.t)}<div><b>${esc(txt(z.t,f))}</b>${o?`<small><span class="ma">${esc(M[o.m].name)}</span> · ${esc(nackt(o))}${o.lose?'':', '+esc(menge(o,n)).replace(/(\d) (?=\S)/g,'$1\u00a0')}</small>${o.lose?`<small class="gewicht">${/theke/i.test(woher(o))?`${woher(o)==='Frischetheke'?'Frischetheke':'Meist Frischetheke'}: ${Math.round(n*o.lose/10)*10} g abwiegen lassen`:woher(o)==='lose zum Abwiegen'?`Lose: etwa ${Math.round(n*o.lose/10)*10} g abwiegen`:`Packung mit etwa ${Math.round(n*o.lose/10)*10} g suchen, Gewicht schwankt`}, ${je(o)}</small>`:''}${hin([o.von,o.bis])}`:''}</div>${o?`<span>${eur(o.p*n)}</span>`:''}</div>`}).join(''),mit=g.v.filter(v=>/\{/.test(v)),dahK=v=>{const h=heimK(v);return !!h&&hatDa(h)},ohne=g.v.filter(v=>!/\{/.test(v)&&!dahK(v)),dah=g.v.filter(v=>!/\{/.test(v)&&dahK(v));
- return `<h2>Im Angebot</h2>${reg}${mit.length?`<h2>Außerdem</h2><ul class="vr">${mit.map(v=>{const[r,n]=mengeV(v),w=ware(r,n*f),h=heimK(v);return `<li><span>${esc(txt(v,f))}</span>${h&&hatDa(h)?'<i class="hd">zu Hause</i>':w?`<i>${ca(wareP(w.x,w.m))}</i>`:''}</li>`}).join('')}</ul>`:''}${ohne.length?`<p class="gw"><b>${mit.length?'Und':'Außerdem'}:</b> ${ohne.map(v=>esc(txt(v,f))).join(', ')}${(s=>s>.005?` <i>${ca(s)}</i>`:'')(rest({[g.id]:f*2})-mit.reduce((a,v)=>{const h=heimK(v);if(h&&hatDa(h))return a;const[r,n]=mengeV(v),w=ware(r,n*f);return a+(w?wareP(w.x,w.m):0)},0))}</p>`:''}${dah.length?`<p class="gw"><b>Zu Hause:</b> ${dah.map(v=>esc(txt(v,f))).join(', ')}</p>`:''}<p class="dim ph">Preise mit „ca.“ sind übliche Ladenpreise und geschätzt. Frisches zählt als ganze Packung, Haltbares wie Nudeln anteilig. Basics, die du zu Hause hast, zählen nicht mit.</p>${P.length?`<div class="tip"><b>Beim Einkauf prüfen</b>${P.map(([n,i])=>`<p>${esc(n)}: ${esc(i)}</p>`).join('')}</div>`:''}`};
+const zut=(g,f)=>{const P=[],reg=g.z.map(z=>{const o=O[z.o],n=o&&packs(o,z.u*f);if(o?.s==='check')P.push([o.n,o.info]);return `<div class="zt">${bild(o?.n||z.t)}<div><b>${esc(txt(z.t,f))}</b>${o?`<small><span class="ma">${esc(M[o.m].name)}</span> · ${esc(nackt(o))}${o.lose?'':', '+esc(menge(o,n)).replace(/(\d) (?=\S)/g,'$1\u00a0')}</small>${o.lose?`<small class="gewicht">${/theke/i.test(woher(o))?`${woher(o)==='Frischetheke'?'Frischetheke':'Meist Frischetheke'}: ${Math.round(n*o.lose/10)*10} g abwiegen lassen`:woher(o)==='lose zum Abwiegen'?`Lose: etwa ${Math.round(n*o.lose/10)*10} g abwiegen`:`Packung mit etwa ${Math.round(n*o.lose/10)*10} g suchen, Gewicht schwankt`}, ${je(o)}</small>`:''}${hin([o.von,o.bis])}`:''}</div>${o?`<span>${eur(o.p*n)}</span>`:''}</div>`}).join(''),mit=g.v.filter(v=>/\{/.test(v)),ohne=g.v.filter(v=>!/\{/.test(v)&&!daheim(v)),dah=g.v.filter(v=>!/\{/.test(v)&&daheim(v));
+ return `<h2>Im Angebot</h2>${reg}${mit.length?`<h2>Außerdem</h2><ul class="vr">${mit.map(v=>{const w=wareV(v,f);return `<li><span>${esc(txt(v,f))}</span>${daheim(v)?'<i class="hd">zu Hause</i>':w?`<i>${ca(wareP(w.x,w.m))}</i>`:''}</li>`}).join('')}</ul>`:''}${ohne.length?`<p class="gw"><b>${mit.length?'Und':'Außerdem'}:</b> ${ohne.map(v=>esc(txt(v,f))).join(', ')}${(s=>s>.005?` <i>${ca(s)}</i>`:'')(rest({[g.id]:f*2})-mit.reduce((a,v)=>{if(daheim(v))return a;const w=wareV(v,f);return a+(w?wareP(w.x,w.m):0)},0))}</p>`:''}${dah.length?`<p class="gw"><b>Zu Hause:</b> ${dah.map(v=>esc(txt(v,f))).join(', ')}</p>`:''}<p class="dim ph">Preise mit „ca.“ sind übliche Ladenpreise und geschätzt. Frisches zählt als ganze Packung, Haltbares wie Nudeln anteilig. Basics, die du zu Hause hast, zählen nicht mit.</p>${P.length?`<div class="tip"><b>Beim Einkauf prüfen</b>${P.map(([n,i])=>`<p>${esc(n)}: ${esc(i)}</p>`).join('')}</div>`:''}`};
 function vDialog(){const m=route.match(/^([gk])-(.+)$/),g=m&&G[m[2]],d=$('d');if(!g){if(d.open)d.close();$('db').innerHTML='';document.body.append($('schweb'));$('schweb').prepend(UHR);return}
  const p=pers(g),f=p/2,im=S.plan[g.id],r=rabatt(g),neu=$('db').dataset.r!==route,y=d.scrollTop;
  if(neu)reiter='zutaten';
@@ -455,6 +462,8 @@ function vDialog(){const m=route.match(/^([gk])-(.+)$/),g=m&&G[m[2]],d=$('d');if
    $('db').innerHTML=kopf+`<div class="ks gk"><div class="gr">${K[i-1].l.map(l=>`<p>${esc(txt(l.t,f)).replace(/\d+(?: bis \d+)? (?:Minuten?|Stunden?|°C)|\d+ °C/g,'<b>$&</b>')}${l.h?`<small>${esc(txt(l.h,f))}</small>`:''}</p>`).join('')}</div>${dazu.length?`<div class="zl">${dazu.map(viel).join('')}</div>`:''}<div id="tm"></div></div></div><div class="fuss"><button class="btn z eck" ${att('schritt',g.id,-1)} aria-label="Schritt zurück">${PFEIL}</button>${i<n?`<button class="btn" ${att('schritt',g.id,1)}>Weiter</button>`:`<button class="btn" ${att('gekocht',g.id)}>Fertig gekocht</button>`}</div>`}}
  window.Katzen?.stopp();$('db').dataset.r=route;if(!d.open){d.showModal();d.focus()}d.append($('schweb'));($('slot')||$('schweb')).prepend(UHR);uhrBar=uhrKarte='';uhr();d.scrollTop=neu?0:y}
 let wl;const wach=async an=>{try{if(an&&!wl)wl=await navigator.wakeLock.request('screen');else if(!an&&wl){await wl.release();wl=null}}catch(e){wl=null}};
+// Beim Verlassen der App gibt das Handy die Sperre selbst frei, danach neu holen
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&route[0]==='k'){wl=null;wach(true)}});
 // ---------- Timer ----------
 let zutK=0,gesagt=0,eigAuf='';const eigM={};
 // Eigener Timer: groß bei Schritten ohne feste Zeit (Nudeln nach Packung), sonst als kleiner Knopf
@@ -473,7 +482,8 @@ const neuIn=(g,k)=>[...g.z.map(z=>z.t),...g.v].filter(t=>/\{/.test(t)&&karten(g)
 document.addEventListener('input',e=>{if(e.target.id!=='eigz')return;const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v;const i=route.slice(2);if(+v)eigM[i+S.schritt[i]]=Math.min(600,+v)});
 // ---------- Timer: jeder hat einen eigenen Namen (Feld uhr am Gericht, in der Reihenfolge der Zeiten) ----------
 const ZEIT=/(\d+)(?: bis (\d+))? (Minuten?|Stunden?)(?![a-zäöü])/g,zeiten=g=>{let k=0;return karten(g).flatMap((c,i)=>c.l.flatMap(({r:s})=>{const S0=g.s[c.i],l=[...s.matchAll(ZEIT)],w=[...S0.matchAll(ZEIT)].length===1&&!/je Seite/.test(S0)&&(S0.match(/(wenden|schütteln|umrühren)/)||[])[0];return l.map(m=>{const f=/^S/.test(m[3])?60:1,n=g.uhr?.[k]||(/Airfryer/.test(s)?'Airfryer':/Ofen|backen/.test(s)?'Ofen':'Schritt '+(i+1));return{k:k++,s:i+1,min:+m[1]*f,max:m[2]?+m[2]*f:0,n,w:w&&+m[1]*f>=8?w:'',seite:/je Seite/.test(s)}})}))};
-let ton;const piep=(n=4)=>{try{for(let i=0;i<n;i++){const o=ton.createOscillator(),g=ton.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(ton.destination);o.start(ton.currentTime+i*.5);o.stop(ton.currentTime+i*.5+.25)}navigator.vibrate?.([300,150,300])}catch(e){}};
+let ton;const tonAn=()=>{try{ton??=new AudioContext();if(ton.state!=='running')ton.resume()}catch(e){}};
+const piep=(n=4)=>{try{for(let i=0;i<n;i++){const o=ton.createOscillator(),g=ton.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g).connect(ton.destination);o.start(ton.currentTime+i*.5);o.stop(ton.currentTime+i*.5+.25)}navigator.vibrate?.([300,150,300])}catch(e){}};
 let uhrBar='',uhrKarte='';
 function uhr(){const J=Date.now(),kr=route.match(/^k-(.+)$/)?.[1],g=kr&&G[kr],sch=g?Math.min(S.schritt[kr]||0,karten(g).length):-1,hier=t=>t.i===kr&&t.s===sch;let sich=0;
  for(const t of S.uhr){if(!t.da&&t.bis<=J){t.da=J;t.p=J;piep();sich=1}else if(t.da&&J-t.da<9e4&&J-(t.p||0)>5000){t.p=J;piep(3)}else if(!t.da&&t.wd&&!t.wg&&J>=t.wd){t.wg=1;piep(2);sich=1}}
@@ -531,10 +541,12 @@ async function schreib(){if(!ref||schreibt||Z.zeit===Z.sync)return;schreibt=true
 // Neue Woche oder weggefallene Angebote: alten Stand aufräumen
 function pruef(s){if(s.woche!==D.woche){s.man=s.man.filter(m=>m.t&&!s.x['t:'+m.t]);for(const t of s.offen||[])s.man.push({t:t+' (Angebot der Vorwoche)'});s.plan={};s.port={};s.fertig={};s.schritt={};s.x={};s.weg={};s.woche=D.woche}
  for(const i in s.plan)if(!G[i])delete s.plan[i];s.man=s.man.filter(m=>m.t||O[m.o]);return s}
+// Filter und Märkte, die es nicht mehr gibt, würden sonst unsichtbar alles ausblenden
+function pruefWahl(){S.f=S.f.filter(k=>FI[k]||k.startsWith('m:')&&M[k.slice(2)]);if(!M[S.m])S.m='alle';if(!M[S.vm])S.vm='alle';if(!SO[S.sort])S.sort='preis';if(S.vv&&!FI[S.vv])S.vv=''}
 function vomKonto(snap){if(!ref||snap.metadata.fromCache||snap.metadata.hasPendingWrites||schreibt)return;const r=snap.exists&&snap.data(),eigen=Object.keys(S.plan).length||S.man.length||Object.keys(S.da).length;bereit=true;
  if(!r){if(eigen){if(!Z.zeit||Z.zeit===Z.sync)Z.zeit=Date.now();schreib()}else{kontoOk=true;kontoZeig()}return}
  if(r.zeit===Z.sync){if(Z.zeit!==Z.sync)schreib();else{kontoOk=true;kontoZeig()}return}
- let n;try{n=pruef(Object.assign({x:{},man:[],plan:{},port:{},fertig:{},weg:{},da:{}},JSON.parse(r.stand)))}catch(e){return}
+ let n;try{n=pruef(Object.assign({x:{},man:[],plan:{},port:{},fertig:{},weg:{},da:{}},JSON.parse(r.stand)));for(const k of['da','x','weg'])n[k]=umbenannt(n[k])}catch(e){return}
  const offen=Z.sync?Z.zeit!==Z.sync:eigen;
  // Beide Seiten haben sich geändert: zusammenlegen, damit nichts verloren geht
  if(offen){for(const k of['port','plan','fertig','x','weg','da'])n[k]={...n[k],...S[k]};for(const m of S.man)if(!n.man.some(a=>m.o?a.o===m.o:a.t===m.t))n.man.push(m)}
@@ -550,7 +562,6 @@ function alles(){const a=document.activeElement,k=a?.dataset?.a&&[a.dataset.a,a.
  if(k&&!a.isConnected){const w=$('d').open?$('d'):document;[...w.querySelectorAll(`[data-a="${k[0]}"]`)].find(e=>e.dataset.i===k[1]&&e.dataset.v===k[2]&&!e.disabled)?.focus({preventScroll:true})}}
 $('fd').addEventListener('click',e=>{if(e.target===$('fd'))$('fd').close()});
 const tu=(fn,t)=>{const alt=JSON.stringify(S);fn();alles();if(t)meldung(typeof t==='function'?t():t,alt)};
-// ---------- Navigation: Zurück-Taste des Handys schließt Rezepte ----------
 // ---------- Unsichtbare Bedienung: wischen, ziehen, vibrieren ----------
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);let fuehlT;
 const fuehl=(ms=8)=>{try{if(IOS){if(!fuehlT){fuehlT=document.createElement('label');fuehlT.style.cssText='position:fixed;left:-99px;opacity:0;pointer-events:none';fuehlT.setAttribute('aria-hidden','true');fuehlT.innerHTML='<input type="checkbox" switch tabindex="-1">';fuehlT.addEventListener('click',e=>e.stopPropagation());document.body.append(fuehlT)}fuehlT.click()}else navigator.vibrate?.(ms)}catch(e){}};
@@ -596,16 +607,20 @@ let lauft;const haltAus=()=>{clearTimeout(lauft);clearInterval(lauft)};document.
 const FUEHL=new Set(['ein','plus','heim','timer','eigs','schritt','gekocht','port','pers','vn','vor','uhrweg','uhrgut','fertig','tausch','f']);
 // Springt sofort an eine Stelle und hält dabei den Schwung vom letzten Scrollen an
 const ruck=y=>{SE.style.overflowY='hidden';SE.scrollTop=y;SE.offsetHeight;SE.style.overflowY='';SE.scrollTop=y};
-const TABS=['gerichte','angebote','plan','liste'],pos={};let tiefe=0;
-const geh=h=>{tiefe++;location.hash=h};
+// ---------- Navigation: Zurück-Taste des Handys schließt Rezepte. Jeder Eintrag im Verlauf merkt sich seine Tiefe ----------
+const TABS=['gerichte','angebote','plan','liste'],pos={},tiefe=()=>history.state?.tiefe||0;
+const geh=h=>{const t=tiefe();if(location.hash==='#'+h)return;location.hash=h;try{history.replaceState({tiefe:t+1},'')}catch(e){}};
+// Ersetzt den aktuellen Eintrag, damit „Zurück“ nicht wieder dorthin führt
+const statt=h=>{const t=tiefe();location.replace('#'+h);try{history.replaceState({tiefe:t},'')}catch(e){}};
 function gehZu(){let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}
  const alt=S.v;if(TABS.includes(h)){if(h!==alt){pos[alt]=SE.scrollTop;bleibt.clear()}S.v=h;route=''}else {route=/^[gk]-/.test(h)?h:'';$('toast').innerHTML=''}
  TABS.forEach(v=>$('v-'+v).hidden=S.v!==v);if(S.v!==alt)gleit([$('v-'+S.v)],TABS.indexOf(S.v)>TABS.indexOf(alt)?1:-1);document.querySelector('nav').style.setProperty('--n',TABS.indexOf(S.v));document.querySelectorAll('nav button').forEach(b=>b.dataset.i===S.v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- if(D){alles();wach(route[0]==='k')}if(S.v!==alt)ruck(pos[S.v]||0)}
+ if(D){alles();wach(route[0]==='k')}if(S.v!==alt)ruck(pos[S.v]||0);if(D&&!route)frisch()}
 addEventListener('hashchange',gehZu);
-const zu=()=>{const h=location.hash;if(tiefe>0){tiefe--;history.back();setTimeout(()=>{if(location.hash===h)location.hash=S.v},300)}else location.hash=S.v};
+const zu=()=>{const h=location.hash;if(tiefe()>0){history.back();setTimeout(()=>{if(location.hash===h)location.hash=S.v},300)}else location.hash=S.v};
 $('d').addEventListener('cancel',e=>{e.preventDefault();zu()});
 // ---------- Was Knöpfe tun ----------
+const stelle=t=>{const J=Date.now();S.uhr.push({u:J.toString(36)+t.k,n:G[t.i].n,bis:J+t.dur,...t});save();uhr();if(!gesagt){gesagt=1;meldung('Lass die App offen, sonst klingelt es nicht.')}};
 const AK={
  tab:i=>{if(i===S.v)return SE.scrollTo({top:0,behavior:'smooth'});geh(i);if(matchMedia('(pointer:coarse)').matches&&(S.tabs=(S.tabs||0)+1)===5)setTimeout(()=>meldung('Tipp: Zwischen den Seiten kannst du auch wischen'),400)},auf:i=>geh('g-'+i),zu,
  koch:i=>{if(!S.uhr.some(t=>t.i===i)&&(S.schritt[i]||0)>=karten(G[i]).length)S.schritt[i]=0;zutK=0;geh('k-'+i)},
@@ -613,9 +628,9 @@ const AK={
  port:(i,v)=>tu(()=>{const n=pers(G[i])+ +v;if(S.plan[i])planen(i,n);else S.port[i]=n}),
  ein:i=>S.plan[i]?tu(()=>planen(i,0),'Aus dem Plan genommen'):tu(()=>planen(i,pers(G[i])),()=>`Für ${pw(S.plan[i])} eingeplant und auf der Liste`),
  f:i=>tu(()=>{S.f=S.f.includes(i)?S.f.filter(x=>x!==i):[...S.f.filter(x=>x!==GEGEN[i]),i]}),filter:()=>{$('fd').showModal();$('fd').focus();vGerichte()},filterzu:()=>$('fd').close(),fweg:()=>tu(()=>{S.f=[];S.tag='';tage()}),tagweg:()=>tu(()=>{S.tag='';tage()}),reiter:i=>{reiter=i;vDialog()},mehrP:i=>{offenP=offenP===i?'':i;vPlan()},vauf:()=>{vAuf=!vAuf;vPlan()},rueber:i=>{if(i==='angebote')aq=$('aq').value=S.q.trim();else S.q=$('q').value=aq.trim();geh(i);if(i==='angebote')vAngebote();else{vGerichte();save()}SE.scrollTo(0,0)},amalle:()=>tu(()=>{aStark=false;S.m='alle';S.tag='';tage()}),leer:i=>{$(i).value='';if(i==='q')S.q='';else aq='';$(i).focus();alles()},fleer:()=>{S.f=[];S.q=$('q').value='';alles()},
- am:i=>tu(()=>S.m=i),astark:()=>{aStark=!aStark;mehr.delete('Mindestens 30 % reduziert');vAngebote()},aalles:()=>tu(()=>S.alles=!S.alles),mehr:k=>{mehr.add(k);vAngebote()},
+ astark:()=>{aStark=!aStark;mehr.delete('Mindestens 30 % reduziert');vAngebote()},aalles:()=>tu(()=>S.alles=!S.alles),mehr:k=>{mehr.add(k);vAngebote()},
  plus:i=>posten().some(e=>e.o===i)?tu(()=>weg('o:'+i),'Von der Liste genommen'):tu(()=>{delete S.weg['o:'+i];if(!posten().some(e=>e.o===i))S.man.push({o:i})},'Steht auf der Einkaufsliste'),
- vm:i=>tu(()=>S.vm=i),vv:i=>tu(()=>S.vv=S.vv===i?'':i),vn:(_,v)=>tu(()=>S.vn+=+v),
+ vn:(_,v)=>tu(()=>S.vn+=+v),
  vor:()=>{let n=0;tu(()=>{for(;n<S.vn;n++){const g=vorschlag();if(!g)break;planen(g.id,pers(g))}},()=>n?`${n} ${n===1?'Gericht':'Gerichte'} eingeplant`:'Dafür gibt es gerade kein weiteres Gericht');if(n){vAuf=false;offenP='';vPlan();SE.scrollTo({top:0,behavior:'smooth'})}},
  tausch:i=>{let g;tu(()=>{const p=S.plan[i];planen(i,0);g=vorschlag([i]);planen(g?g.id:i,p)},()=>g?`Getauscht gegen ${g.n}`:'Kein anderes Gericht passt')},
  planleer:()=>tu(()=>Object.keys(S.plan).forEach(i=>G[i]?planen(i,0):delete S.plan[i]),'Plan geleert'),
@@ -624,13 +639,13 @@ const AK={
  ltab:k=>{const w=lHeim!==(k==='1');lHeim=k==='1';vListe();ruck(0);if(w)gleit([$('ll')],lHeim?1:-1)},
  heim:k=>tu(()=>{const std=HEIM.find(x=>'h:'+x[0]===k)[2],a=hatDa(k);delete S.x[k];delete S.weg[k];if(std){if(a)S.da[k]=false;else delete S.da[k]}else if(a)delete S.da[k];else S.da[k]=true}),
  lteil:async()=>{const text=alsText();if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);meldung('Liste kopiert. Du kannst sie jetzt überall einfügen')}catch(e){meldung('Teilen geht hier leider nicht')}},
- schritt:(i,v)=>{zutK=0;S.schritt[i]=Math.min(karten(G[i]).length,Math.max(0,(S.schritt[i]||0)+ +v));alles();$('d').scrollTop=0;gleit([$('db').querySelector('.ks')],+v>0?1:-1)},
- gekocht:i=>{const alt=JSON.stringify(S);S.schritt[i]=0;S.uhr=S.uhr.filter(t=>t.i!==i);uhr();if(S.plan[i]){S.fertig[i]=1;const ks=g=>[...g.z.map(z=>'o:'+z.o),...g.v.map(kV)],offen=new Set(Object.keys(S.plan).filter(j=>!S.fertig[j]&&G[j]).flatMap(j=>ks(G[j])));ks(G[i]).forEach(k=>{if(!offen.has(k))S.x[k]=1})}save();S.plan[i]?geh('plan'):zu();setTimeout(()=>meldung('Guten Appetit!',S.plan[i]&&alt),50)},
+ schritt:(i,v)=>{zutK=0;S.schritt[i]=Math.min(karten(G[i]).length,Math.max(0,(S.schritt[i]||0)+ +v));save();vDialog();$('d').scrollTop=0;gleit([$('db').querySelector('.ks')],+v>0?1:-1)},
+ gekocht:i=>{const alt=JSON.stringify(S);S.schritt[i]=0;S.uhr=S.uhr.filter(t=>t.i!==i);uhr();if(S.plan[i]){S.fertig[i]=1;const ks=g=>[...g.z.map(z=>'o:'+z.o),...g.v.map(kV)],offen=new Set(Object.keys(S.plan).filter(j=>!S.fertig[j]&&G[j]).flatMap(j=>ks(G[j])));ks(G[i]).forEach(k=>{if(!offen.has(k))S.x[k]=1})}save();S.plan[i]?statt('plan'):zu();setTimeout(()=>meldung('Guten Appetit!',S.plan[i]&&alt),50)},
  zutk:()=>{zutK=!zutK;vDialog();$('d').scrollTop=0},
- timer:(i,k)=>{try{ton??=new AudioContext();ton.resume()}catch(e){}const z=zeiten(G[i])[+k],J=Date.now(),dur=z.min*6e4;if(S.uhr.some(t=>t.i===i&&t.k===z.k))return;S.uhr.push({u:J.toString(36)+z.k,i,k:z.k,s:z.s,n:G[i].n,l:z.n,dur,bis:J+dur,...(z.seite?{z2:1}:{}),...(z.w?{w:z.w,wd:J+dur/2}:{})});save();uhr();if(!gesagt){gesagt=1;meldung('Lass die App offen, sonst klingelt es nicht.')}},
+ timer:(i,k)=>{tonAn();const z=zeiten(G[i])[+k],J=Date.now(),dur=z.min*6e4;if(S.uhr.some(t=>t.i===i&&t.k===z.k))return;stelle({i,k:z.k,s:z.s,l:z.n,dur,...(z.seite?{z2:1}:{}),...(z.w?{w:z.w,wd:J+dur/2}:{})})},
  eiga:()=>{const i=route.slice(2);eigAuf=i+S.schritt[i];uhr()},
  eigm:d=>{const e=$('eigz');e.value=Math.min(600,Math.max(1,(parseInt(e.value)||0)+ +d));e.dispatchEvent(new Event('input',{bubbles:true}))},
- eigs:()=>{const i=route.slice(2),g=G[i],s=S.schritt[i],m=parseInt($('eigz').value),J=Date.now();if(!(m>0)){$('eigz').focus();return}try{ton??=new AudioContext();ton.resume()}catch(e){}if(S.uhr.some(t=>t.i===i&&t.k==='e'+s))return;S.uhr.push({u:J.toString(36)+'e'+s,i,k:'e'+s,s,n:g.n,l:eigen(g,s).n,dur:m*6e4,bis:J+m*6e4});eigAuf='';save();uhr();if(!gesagt){gesagt=1;meldung('Lass die App offen, sonst klingelt es nicht.')}},
+ eigs:()=>{const i=route.slice(2),g=G[i],s=S.schritt[i],m=parseInt($('eigz').value);if(!(m>0)){$('eigz').focus();return}tonAn();if(S.uhr.some(t=>t.i===i&&t.k==='e'+s))return;eigAuf='';stelle({i,k:'e'+s,s,l:eigen(g,s).n,dur:m*6e4})},
  uhrplus:u=>{const t=S.uhr.find(t=>t.u===u);if(!t)return;const J=Date.now();if(t.da){t.bis=J+6e4;t.dur=6e4;t.da=0;t.wg=2}else{t.bis+=6e4;t.dur+=6e4}save();uhr()},
  uhrneu:u=>{const t=S.uhr.find(t=>t.u===u);if(!t)return;t.bis=Date.now()+t.dur;t.da=0;delete t.z2;save();uhr()},
  uhrgut:u=>{const t=S.uhr.find(t=>t.u===u);if(t)t.wg=2;save();uhr()},
@@ -639,21 +654,30 @@ const AK={
  ruf:async()=>{if(RUHIG.matches)meldung('Auf deinem Handy ist „Bewegung reduzieren“ an, deshalb bleiben die Katzen liegen');else if(KA&&!KA.aktiv&&!await KA.spiel())meldung('Gerade ist hier kein Platz, scroll ein Stück')},
  katzen:()=>{S.katzen=!S.katzen;if(!S.katzen)KA?.stopp();alles();planKatze(S.katzen?600:6e4)},
  undo:()=>{if(zurueck){Object.assign(S,JSON.parse(zurueck),{v:S.v,uhr:S.uhr});zurueck=0;$('toast').innerHTML='';alles()}}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&D&&!b.disabled){if(FUEHL.has(b.dataset.a))fuehl();AK[b.dataset.a]?.(b.dataset.i,b.dataset.v)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(S.uhr.length)tonAn();if(b&&D&&!b.disabled){if(FUEHL.has(b.dataset.a))fuehl();AK[b.dataset.a]?.(b.dataset.i,b.dataset.v)}});
 document.addEventListener('change',e=>{const s=e.target.dataset.s;if(s)return tu(()=>S[s]=e.target.value);const k=e.target.dataset.x;if(k){if(e.target.checked){S.x[k]=1;S.xt=Date.now();bleibt.add(k);fuehl()}else delete S.x[k];alles();[...document.querySelectorAll('#ll input')].find(i=>i.dataset.x===k)?.focus({preventScroll:true})}});
 for(const i of['tagG','tagA'])$(i).addEventListener('change',e=>{S.tag=e.target.value;tage();alles()});
 $('sort').addEventListener('change',e=>{S.sort=e.target.value;alles()});
 $('q').addEventListener('input',e=>{S.q=e.target.value;if(D){vGerichte();save()}});$('aq').addEventListener('input',e=>{aq=e.target.value;if(D)vAngebote()});
 for(const i of['q','aq'])$(i).addEventListener('keydown',e=>e.key==='Enter'&&e.target.blur());
 $('neu').addEventListener('submit',e=>{e.preventDefault();const t=$('extra').value.trim();if(t&&D){if(!S.man.some(m=>m.t===t))S.man.push({t});delete S.x['t:'+t];$('extra').value='';alles()}});
-Promise.all([fetch('daten.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('bilder.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}))]).then(([d,gb])=>{D=d;GB=gb;
+// ---------- Laden: beim Start und wieder, wenn die App nach längerer Zeit oder an einem neuen Tag nach vorn kommt ----------
+let roh='',geladen=0,laedt=false;
+function einlesen(d){D=d;O={};M={};G={};GA={};HEUTE=iso(new Date());heute=tag(HEUTE);
  D.maerkte.forEach(m=>M[m.id]=m);D.angebote=D.angebote.filter(a=>M[a.m]);D.angebote.forEach(a=>{a.von??=M[a.m].von;a.bis??=M[a.m].bis;O[a.id]=a});
- D.von=D.angebote.reduce((x,a)=>a.von<x?a.von:x,'9999');D.bis=D.angebote.reduce((x,a)=>a.bis>x?a.bis:x,'0000');NOCH=D.bis>=HEUTE;EIG=Object.assign({},...D.gerichte.map(g=>g.pv||{}));D.gerichte.forEach(g=>G[g.id]=g);
- pruef(S);aufraeumen();S.uhr=S.uhr.filter(t=>t.u&&t.bis>Date.now()-6e5);$('q').value=S.q;
+ D.von=D.angebote.reduce((x,a)=>a.von<x?a.von:x,'9999');D.bis=D.angebote.reduce((x,a)=>a.bis>x?a.bis:x,'0000');NOCH=D.bis>=HEUTE;EIG=Object.assign({},...D.gerichte.map(g=>g.pv||{}));D.gerichte.forEach(g=>{G[g.id]=g;for(const o of new Set(g.z.map(z=>z.o)))(GA[o]??=[]).push(g)});
+ pruef(S);pruefWahl();aufraeumen();S.uhr=S.uhr.filter(t=>t.u&&t.bis>Date.now()-6e5);
  tage();$('zeit').textContent=`Angebote ${dt(D.von)} bis ${dt(D.bis)}, geprüft ${dt(D.maerkte.reduce((x,m)=>m.stand<x?m.stand:x,'9999'))}`.replace(/(Mo|Di|Mi|Do|Fr|Sa|So)\.?, /g,'');
  const ohne=D.maerkte.filter(m=>!D.angebote.some(a=>a.m===m.id&&a.bis>=HEUTE)),lang=D.maerkte.filter(m=>!ohne.includes(m)&&heute-tag(m.stand)>4.5*864e5),nenn=l=>esc(l.map(m=>m.name).join(', '));
  $('alarm').innerHTML=(ohne.length?`<p><b>Keine aktuellen Angebote:</b> ${nenn(ohne)}. ${D.angebote.some(a=>ohne.some(m=>m.id===a.m))?'Die gezeigten Preise sind abgelaufen, das nächste Update fehlt noch.':'Sobald es wieder welche gibt, stehen sie hier.'}</p>`:'')+(lang.length?`<p><b>Länger nicht geprüft:</b> ${nenn(lang)}, zuletzt ${dt(lang.reduce((x,m)=>m.stand<x?m.stand:x,'9999')).replace(/\.$/,'')}. Schau am Regal lieber noch mal nach.</p>`:'');
- $('quellen').innerHTML='<h2>Woher die Preise kommen</h2>'+D.maerkte.map(m=>`<p><b>${esc(m.name)}</b>, geprüft ${dt(m.stand)} ${Object.entries(D.angebote.filter(a=>a.m===m.id).reduce((r,a)=>{const k=dt(a.von)+' bis '+dt(a.bis);r[k]=(r[k]||0)+1;return r},{})).map(([k,n])=>`${n} Angebote ${k}`).join(', ')} ${esc(m.hinweis)} ${/^https:\/\//.test(m.quelle)?`<a href="${esc(m.quelle)}">Zur Quelle</a>`:''}</p>`).join('')+'<p>Ob etwas passt, ist nach Produktart eingeschätzt. Entscheidend ist die Zutatenliste auf der Packung.</p>';
- gehZu();verbinde();uhr();setInterval(uhr,500);planKatze(5000)}).catch(e=>{console.error(e);$('zeit').textContent='Angebote konnten nicht geladen werden. Bitte neu öffnen.'});
+ $('quellen').innerHTML='<h2>Woher die Preise kommen</h2>'+D.maerkte.map(m=>`<p><b>${esc(m.name)}</b>, geprüft ${dt(m.stand)} ${Object.entries(D.angebote.filter(a=>a.m===m.id).reduce((r,a)=>{const k=dt(a.von)+' bis '+dt(a.bis);r[k]=(r[k]||0)+1;return r},{})).map(([k,n])=>`${n} Angebote ${k}`).join(', ')} ${esc(m.hinweis)} ${/^https:\/\//.test(m.quelle)?`<a href="${esc(m.quelle)}">Zur Quelle</a>`:''}</p>`).join('')+'<p>Ob etwas passt, ist nach Produktart eingeschätzt. Entscheidend ist die Zutatenliste auf der Packung.</p>';}
+async function laden(){const[d,b]=await Promise.all([fetch('daten.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('daten.json '+r.status);return r.text()}),fetch('bilder.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+ geladen=Date.now();if(b)GB=b;if(d===roh&&HEUTE===iso(new Date()))return false;einlesen(JSON.parse(d));roh=d;return true}
+const kaputt=e=>{console.error(e);if(!D)$('zeit').textContent='Angebote konnten nicht geladen werden. Bitte neu öffnen.'};
+function starten(){$('q').value=S.q;gehZu();verbinde();uhr();setInterval(uhr,500);planKatze(5000)}
+async function frisch(){const neuerTag=HEUTE!==iso(new Date());if(laedt||document.hidden||D&&(route||$('fd').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')||!neuerTag&&Date.now()-geladen<18e5))return;
+ const erst=!D;laedt=true;try{if(await laden())erst?starten():alles()}catch(e){if(D&&neuerTag){einlesen(JSON.parse(roh));alles()}else kaputt(e)}laedt=false}
+document.addEventListener('visibilitychange',frisch);addEventListener('online',frisch);
+frisch();
 }
 </script></body></html>
