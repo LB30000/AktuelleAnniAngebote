@@ -98,8 +98,8 @@ dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-h
 .rez{padding:0 16px 24px;flex:1}.rez .pic{aspect-ratio:16/9}.rez h1{margin:14px 0 4px;font-size:28px;line-height:1.15;text-wrap:balance}.rez h2{margin:20px 0 4px;font-size:19px}.meta{color:var(--dim);margin:0 0 10px}.rt{display:flex;background:var(--soft);border-radius:14px;padding:4px;position:sticky;top:60px;z-index:2}.rt button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;font-weight:700;color:var(--dim);padding:0 4px}.rt [aria-selected=true]{background:var(--rot);color:var(--aufrot)}.fp{margin-top:14px}.fp .reg{width:100%;justify-content:space-between}.gw{margin:12px 0 0;line-height:1.5}.tip p{margin:4px 0 0}
 .fak{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:16px}
 .zt{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.zt .zi{width:44px;height:44px;background:var(--soft);border-radius:10px;padding:2px}.zt b,.zt small{display:block;line-height:1.3}
-.vr{padding:0;margin:0;list-style:none}.vr li{padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
-.st{padding:0;margin:0;list-style:none;counter-reset:s}.st li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px;padding:10px 0}.st li::before{content:counter(s);font:800 22px/1.2 Gabarito,sans-serif;color:var(--rot)}
+.vr{padding:0;margin:0;list-style:none}.vr li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
+.gw i{font-style:normal;color:var(--dim);white-space:nowrap}.vr i{flex:none;font-style:normal;font-weight:500;color:var(--dim)}.ph{margin:14px 0 0;font-size:15px;line-height:1.4}.st{padding:0;margin:0;list-style:none;counter-reset:s}.st li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px;padding:10px 0}.st li::before{content:counter(s);font:800 22px/1.2 Gabarito,sans-serif;color:var(--rot)}
 .tip{background:var(--soft);border-radius:14px;padding:14px;margin-top:16px}
 .fuss{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}.fuss .btn{flex:1}
 .koch{flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:14px}.koch details.zu{margin:0}
@@ -170,10 +170,126 @@ const packs=(o,a)=>o.lose?a:Math.max(1,Math.ceil(a-1e-6));
 const woher=o=>/theke/i.test(o.n)?'Frischetheke':/^(Gemüse|Obst|Obst und Gemüse)$/.test(o.kat)||/\blose\b/i.test(o.n)?'lose zum Abwiegen':o.lose===100?'meist Frischetheke':'nach Gewicht, meist abgepackt',je=o=>`${eur(o.p)} je ${o.lose===1000?'kg':o.lose+' g'}`,nackt=o=>o.lose?o.n.replace(/,? *\(?(Frischetheke|lose)\)?/i,''):o.n;
 const menge=(o,n)=>o.lose?`etwa ${Math.round(n*o.lose/10)*10} g, ${woher(o)}`:n>1?`${n} × ${o.q}`:o.q;
 const korb=plan=>{const m={};for(const[id,p]of Object.entries(plan))G[id]?.z.forEach(z=>{if(O[z.o])m[z.o]=(m[z.o]||0)+z.u*p/2});return m};
+// Übliche Ladenpreise (Eigenmarken, geschätzt, Stand Dezember 2026) für alles, was nicht im Angebot ist: Muster~Preis~Packung in g/ml~1 = ganze Packung zählt~Gewicht je Stück
+const GP=String.raw`räuchertofu~1.55~200~1~200
+tofu~1.15~200~1~200
+hirtenkäse|feta|schafskäse~2.49~200~1~200
+halloumi|grillkäse~2.49~200~1~200
+mozzarella~1.49~125~1~125
+frischkäse~1.49~175~1~175
+quark~1.49~250~1~250
+joghurt~1.29~500~1~500
+sahne~1.19~200~1~200
+kokosmilch~1.29~400~1~400
+haferdrink|mandeldrink|sojadrink~0.95~1000~0~1000
+milch~1.19~1000~0~1000
+margarine~1.79~400~0~0
+butter~1.99~250~0~0
+mayonnaise~1.79~250~0~0
+kochschinken|schinken~1.99~200~1~0
+speck~1.99~200~1~0
+räucherlachs~2.99~100~1~0
+thunfisch~1.29~150~1~150
+\bei\b|\beier\b~2.19~600~0~60
+lasagneplatten~2.49~250~0~0
+spätzle~2.99~400~1~0
+nudeln|spaghetti|penne|fusilli|pasta~1.59~500~0~0
+pizzateig|pizzateige~2.99~400~1~400
+burgerbrötchen|brötchen~3.29~300~1~75
+klöße|knödel~1.99~750~1~125
+baguette~2.25~150~1~150
+toast|brot\b~2.79~300~0~40
+semmelbrösel|paniermehl~2.49~300~0~0
+haferflocken~1.99~500~0~0
+cornflakes~1.99~250~0~0
+maisstärke|speisestärke|stärke~0.99~400~0~0
+mehl~2.99~1000~0~0
+risottoreis~1.79~500~0~0
+rundkornreis|milchreis~0.99~500~0~0
+glasnudeln|reisnudeln~1.49~250~0~0
+reis\b~2.19~1000~0~0
+quinoa|bulgur|hirse|buchweizen~2.49~500~0~0
+polenta|maisgrieß~1.29~500~0~0
+linsen~1.49~500~0~400
+kichererbsen~0.89~400~1~400
+bohnen~0.79~400~1~400
+passierte tomaten~0.89~500~1~500
+stückige tomaten|dosentomaten|tomaten aus der dose~0.79~400~1~400
+getrocknete tomaten~1.99~280~0~0
+tomatenmark~0.89~200~0~0
+mais\b~0.89~150~1~150
+erbsen~1.79~750~0~0
+spinat~1.29~450~1~0
+preiselbeer|konfitüre|marmelade~1.99~400~0~0
+beeren~2.49~300~1~0
+champignons|pilze~1.49~250~1~0
+möhre|karotte~1.29~1000~0~100
+kartoffel~2.49~2000~0~130
+zwiebel~1.29~1000~0~100
+apfelsaft|orangensaft~1.29~1000~0~0
+apfel|äpfel~2.49~1000~0~170
+banane~1.29~1000~0~130
+zitronensaft|limettensaft~0.99~200~0~0
+zitrone~0.40~100~1~100
+limette~0.40~70~1~70
+schnittlauch|petersilie|basilikum|dill|koriander|minze~0.99~40~1~0
+lauch~0.99~250~1~250
+sellerie~1.49~700~0~0
+gewürzgurke|cornichon~1.49~360~0~40
+gurke~0.89~400~1~400
+paprikaschote~1.00~180~1~180
+sauerkraut~0.99~500~1~0
+rotkohl~0.99~650~1~0
+olivenöl~5.49~750~0~0
+oliven\b~1.49~170~0~0
+kapern~1.49~60~0~0
+erdnussmus|erdnussbutter|mandelmus|tahin~2.99~350~0~0
+walnüsse|walnuss~2.49~200~0~0
+mandel|haselnüsse|nüsse~2.29~200~0~0
+cashew|pinienkerne~3.49~150~0~0
+sonnenblumenkerne|kürbiskerne~1.79~200~0~0
+rosinen|cranberries~1.29~200~0~0
+zartbitterschokolade|kakao|schokolade~1.49~125~0~0
+reisessig~1.99~250~0~0
+essig~1.29~500~0~0
+rotwein|weißwein~2.99~750~0~0
+brühe~2.49~10000~0~0
+sesamöl~2.99~250~0~0
+öl\b~1.79~1000~0~0
+honig~3.49~500~0~0
+ahornsirup|agavendicksaft~3.99~250~0~0
+tamari|sojasoße~2.99~150~0~0
+senf~0.99~200~0~0
+ketchup~1.49~500~0~0
+zucker~0.99~1000~0~0
+currypulver|paprikapulver|paprika edelsüß~1.29~45~0~0
+knoblauch~0.79~200~0~0
+ingwer~0.99~150~0~0`.split('\n').map(z=>{const f=z.split('~');return{re:new RegExp(f[0],'i'),p:+f[1],g:+f[2],ganz:+f[3],st:+f[4]}});
+// Zutaten ohne Mengenangabe: Muster~Preis~reicht für so viele Personen
+const GO=String.raw`baguette~2.25~2
+brot~1.40~2
+reis~0.35~2
+mais aus~0.89~2
+basilikum|petersilie|dill|koriander|minze|schnittlauch~0.99~4
+knoblauch~0.15~4
+ingwer~0.25~4
+vanille~0.25~4
+honig|senf|ketchup|tamari|sirup~0.15~4
+olivenöl|sesamöl~0.15~2
+öl\b|rapsöl|essig|balsamico~0.10~2`.split('\n').map(z=>{const f=z.split('~');return{re:new RegExp('(^|[ -])(glutenfreies )?('+f[0]+')','i'),p:+f[1],g:+f[2],ganz:1,ohne:1}});
+const WM={};let EIG={}; // eigene Preise aus dem Gericht: "pv":{"Zutat":[Preis,Packung,ganz,Stückgewicht]}
+const ware=(rest,n)=>{const e=Object.entries(EIG).find(([k])=>rest.toLowerCase().includes(k.toLowerCase())),t=rest.replace(/\[([^|\]]*)\|[^\]]*\]/g,'$1').trim();
+ if(n===null){const x=WM['-'+t]===undefined?WM['-'+t]=GO.find(x=>x.re.test(t))||null:WM['-'+t];return x?{x,m:0}:null}
+ const x=e?EIG[e[0]].x??={p:e[1][0],g:e[1][1],ganz:e[1][2],st:e[1][3]||0}:(WM[t]===undefined?WM[t]=GP.find(x=>x.re.test(t))||null:WM[t]);if(!x)return null;
+ const u=t.match(/^(kg|g|ml|l|EL|TL)\b/)?.[1],el=/stärke|mehl|brösel|flocken|zucker|pulver|edelsüß|kerne|nüsse|schnittlauch|petersilie/i.test(t)?9:/honig|sirup|mus\b|mark\b|senf|ketchup|mayonnaise|preisel/i.test(t)?20:14;
+ return{x,m:u?n*({kg:1000,g:1,ml:1,l:1000,EL:el,TL:el/3})[u]:n*(x.st||x.g)}};
+const wareP=(x,m)=>x.p*(x.ganz?Math.max(1,Math.ceil(m/x.g-.03)):m/x.g);
+const mengeV=v=>{const m=v.match(/^\{([\d.]+)!?\}(.*)$/);return m?[m[2],+m[1]]:[v,null]};
+const rest=plan=>{const m=new Map();for(const[id,p]of Object.entries(plan))G[id]?.v.forEach(v=>{const[r,n]=mengeV(v),w=ware(r,n===null?null:n*p/2);if(w)m.set(w.x,(m.get(w.x)||0)+(w.x.ohne?p:w.m))});let s=0;for(const[x,a]of m)s+=wareP(x,a);return s};
 const wert=(plan,alt)=>Object.entries(korb(plan)).reduce((a,[o,n])=>a+(alt&&O[o].alt||O[o].p)*packs(O[o],n),0);
-const kosten=(g,p=pers(g))=>wert({[g.id]:p}),vorher=(g,p=pers(g))=>wert({[g.id]:p},1);
-const rabatt=(g,p=pers(g))=>{const v=vorher(g,p);return v?Math.round((1-kosten(g,p)/v)*100):0};
-const extra=g=>wert({...S.plan,[g.id]:pers(g)})-wert(S.plan);
+const kosten=(g,p=pers(g))=>wert({[g.id]:p})+rest({[g.id]:p}),vorher=(g,p=pers(g))=>wert({[g.id]:p},1);
+const rabatt=(g,p=pers(g))=>{const v=vorher(g,p);return v?Math.round((1-wert({[g.id]:p})/v)*100):0};
+const extra=g=>{const m={...S.plan,[g.id]:pers(g)};return wert(m)+rest(m)-wert(S.plan)-rest(S.plan)};
 // ---------- Laufzeiten: jedes Angebot hat eigene, sie dürfen sich überschneiden. Ein Gericht geht nur, solange alle Zutaten im Angebot sind ----------
 const lauf=g=>g.z.reduce(([v,b],z)=>{const o=O[z.o];return o?[o.von>v?o.von:v,o.bis<b?o.bis:b]:[v,b]},['0000','9999']);
 const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),HEUTE=iso(heute);
@@ -184,7 +300,7 @@ const FREI=/-(01-01|05-01|10-03|10-31|12-25|12-26)$/;
 function tage(){const l=[];for(let t=new Date(Math.max(+heute,+tag(D.von)));iso(t)<=D.bis&&l.length<14;t.setDate(t.getDate()+1))if(t.getDay()&&!FREI.test(iso(t)))l.push(iso(t));if(!l.includes(S.tag))S.tag='';
  for(const i of['tagG','tagA']){$(i).innerHTML='<option value="">Einkauf: egal wann</option>'+l.map(x=>`<option value="${x}">Einkauf: ${dt(x)}</option>`).join('');$(i).value=S.tag}}
 // ---------- Einkaufsliste: entsteht aus dem Plan plus eigenen Einträgen ----------
-const BASIS=/^(Salz|Pfeffer|Pfefferkörner|Öl|Olivenöl|Essig|Zimt|Honig|Paprikapulver|Paprika edelsüß|Kreuzkümmel|Kümmel|Oregano|Lorbeer|Chili|Chiliflocken|Sesam)$/;
+const BASIS=/^(?: (?:EL|TL) )?(Rapsöl|Rotweinessig|Zucker|Salz|Pfeffer|Pfefferkörner|Öl|Olivenöl|Essig|Zimt|Honig|Paprikapulver|Paprika edelsüß|Kreuzkümmel|Kümmel|Oregano|Lorbeer|Chili|Chiliflocken|Sesam)$/;
 const teile=r=>{const m=r.match(/^\{([\d.]+)(!?)\}(.*)$/);return m?['v:'+m[2]+m[3],+m[1]]:['v:'+r,0]};
 const daheim=k=>S.da[k]??BASIS.test(k.slice(2));
 function posten(){const L=new Map(),add=(k,a,x)=>{const e=L.get(k)||{k,a:0,...x};e.a+=a;L.set(k,e)};
@@ -289,7 +405,7 @@ function vAngebote(){
  $('al').innerHTML=(q&&su.unscharf&&l.length?`<p class="dim" style="margin:14px 0 0">„${esc(q)}“ gibt es nicht genau so. Meintest du das?</p>`:'')+(aStark&&!q?l.length?['Mindestens 30 % reduziert']:[]:[...new Set(l.map(a=>a.kat))]).map(k=>{const fl=aStark&&!q,lk=fl?[...l].sort((a,b)=>ab(b)-ab(a)):q?l.filter(a=>a.kat===k):mische(l.filter(a=>a.kat===k)),kurz=!q&&!mehr.has(k)&&lk.length>(fl?40:8);return `<h2>${esc(k)}</h2>`+(fl&&['alle','rewe'].includes(S.m)?'<p class="dim rw">REWE nennt meist keinen alten Preis, deshalb ist hier kaum etwas von REWE dabei.</p>':'')+(kurz?lk.slice(0,fl?30:6):lk).map(a=>{const gs=D.gerichte.filter(g=>g.z.some(z=>z.o===a.id));return `<div class="a"><details data-o="${esc(a.id)}" ${off.has(a.id)?'open':''}><summary>${bild(a.n,a.kat)}<div><b>${name(nackt(a),13)}</b><small><span class="ma">${esc(M[a.m].name)}</span> · ${esc(a.lose?`je ${a.lose===1000?'kg':a.lose+' g'}, ${woher(a)}`:a.q).replace(/(\d) (?=\S)/g,'$1\u00a0')}</small>${hin([a.von,a.bis]).replace('<small','<br><small')}${a.s==='frei'?'':`<br><small class="${esc(a.s)}">${a.s==='nein'?'Passt nicht':'Packung prüfen'}</small>`}</div><div class="r"><span class="preis">${eur(a.p)}</span>${a.alt?`<small><s>${eur(a.alt)}</s></small>${ab(a)>=20?`<small class="proz">−${ab(a)} %</small>`:''}`:''}</div></summary><div class="mit"><small>${a.s==='frei'?'Von Natur aus laktose- und glutenfrei. ':''}${esc(a.info)}. Gilt ${dt(a.von)} bis ${dt(a.bis)}</small>${gs.length?`<p style="margin-top:8px">Daraus kochen:</p>${gs.map(g=>`<button ${att('auf',g.id)}>${esc(g.n)}${g.vegan?' (vegan)':g.veggie?' (vegetarisch)':''}</button>`).join('')}`:'<p class="dim">Dafür gibt es diese Woche kein Gericht.</p>'}</div></details><button ${att('plus',a.id)} aria-pressed="${da.has(a.id)}" aria-label="${esc(a.n)} auf die Einkaufsliste">${da.has(a.id)?'✓':'+'}</button></div>`}).join('')+(kurz?`<button class="btn z breit" style="margin-top:12px" ${att('mehr',k)}>Alle ${lk.length} zeigen</button>`:'')}).join('')+(l.length?'':`<div class="leer"><h2>${aStark?'Hier ist nichts stark reduziert':weg?'Nichts Passendes dabei':'Nichts gefunden'}</h2>${aStark?(S.m==='rewe'?'<p>REWE nennt im Prospekt meist keinen alten Preis.</p>':''):weg?'':wo?'':'<p>Such nach einem Produkt, einer Marke oder allgemein, zum Beispiel „Softdrink“ oder „Geflügel“.</p>'}</div>`)+(q&&wo>l.length?`<p style="margin-top:16px;text-align:center"><button class="btn z" ${att('amalle')}>Alle Märkte und Tage: ${wo} Treffer</button></p>`:'')+(q&&ge.l.length&&!ge.unscharf?`<p style="margin-top:12px;text-align:center"><button class="btn z" ${att('rueber','gerichte')}>${ge.l.length===1?'1 Gericht':ge.l.length+' Gerichte'} zu „${esc(q)}“ zeigen</button></p>`:'')+(weg&&q?`<p style="margin-top:16px;text-align:center"><button class="btn z" ${att('aalles')}>${weg===1?'1 Angebot':weg+' Angebote'} mit Gluten oder Laktose zeigen</button></p>`:'');
 }
 function vPlan(){
- const pl=Object.entries(S.plan).filter(([i])=>G[i]),auf=$('d-fertig')?.open,w=wert(S.plan),sp=wert(S.plan,1)-w,po=pl.reduce((a,[,p])=>a+p,0),offen=pl.filter(([i])=>!S.fertig[i]).length;
+ const pl=Object.entries(S.plan).filter(([i])=>G[i]),auf=$('d-fertig')?.open,wa=wert(S.plan),sp=wert(S.plan,1)-wa,w=wa+rest(S.plan),po=pl.reduce((a,[,p])=>a+p,0),offen=pl.filter(([i])=>!S.fertig[i]).length;
  $('pz').textContent=pl.length?(offen?`${offen} ${offen===1?'Gericht':'Gerichte'} offen, ${eur(w)}${sp>=.01?`, ${eur(sp)} gespart`:''}`:'Alles gekocht'):'Noch nichts geplant';$('n-plan').textContent=offen||'';
  const zeileP=([i,p])=>{const g=G[i],f=S.fertig[i],an=offenP===i;return `<div class="pp ${f?'fertig':''}"><button class="o" ${att('auf',i)}>${pic(g)}<span><b>${esc(g.n)}</b><small>${f?'Gekocht':`${g.min} Min. · ${pw(p)}`}</small>${f?'':hin(lauf(g))}</span></button><button class="mp" ${att('mehrP',i)} aria-expanded="${an}" aria-label="Mehr zu ${esc(g.n)}">${an?'×':'⋯'}</button>${an?`<div class="akt">${f?`<button class="btn z" ${att('fertig',i)}>Doch nicht gekocht</button>`:`${regler('port',i,p,pw,1,12)}<button class="btn" ${att('koch',i)}>Kochen</button><button class="btn z" ${att('tausch',i)}>Tauschen</button>`}<button class="btn z" ${att('ein',i)}>Entfernen</button></div>`:''}</div>`};
  const zeigV=!pl.length||vAuf;
@@ -302,10 +418,10 @@ function vPlan(){
 const bleibt=new Set();
 function vListe(){
  const L=posten(),kauf=L.filter(e=>!e.da),off=kauf.filter(e=>!S.x[e.k]),im=kauf.filter(e=>S.x[e.k]),sicht=off.length?kauf.filter(e=>!S.x[e.k]||bleibt.has(e.k)):[],da=L.filter(e=>e.da),auf=new Set([...document.querySelectorAll('#ll details[open]')].map(e=>e.id));
- const pr=l=>l.reduce((a,e)=>a+(e.o?O[e.o].p*e.n:0),0),z=(e,b)=>{const o=O[e.o];return `<div class="l"><label><input type="checkbox" data-x="${esc(e.k)}" ${S.x[e.k]?'checked':''}><span>${esc(o?o.n:e.t)}${o?`<small>${esc(menge(o,e.n))}${o.s==='check'?' · <em>Packung prüfen</em>':''}</small>${hin([o.von,o.bis])}`:''}</span></label>${b||(o?`<small class="pr">${eur(o.p*e.n)}</small>`:'')}</div>`};
+ const vp=e=>{if(!e.v)return 0;const s=e.k.slice(2).replace(/^!/,''),w=ware(s,e.a?e.n:null);return w?w.x.ohne?w.x.p:w.x.p*Math.max(1,Math.ceil(w.m/w.x.g-.03)):0},pr=l=>l.reduce((a,e)=>a+(e.o?O[e.o].p*e.n:vp(e)),0),z=(e,b)=>{const o=O[e.o];return `<div class="l"><label><input type="checkbox" data-x="${esc(e.k)}" ${S.x[e.k]?'checked':''}><span>${esc(o?o.n:e.t)}${o?`<small>${esc(menge(o,e.n))}${o.s==='check'?' · <em>Packung prüfen</em>':''}</small>${hin([o.von,o.bis])}`:''}</span></label>${b||(o?`<small class="pr">${eur(o.p*e.n)}</small>`:vp(e)?`<small class="pr">${ca(vp(e))}</small>`:'')}</div>`};
  const REIHE=[...new Set(D.angebote.map(a=>a.kat))],hab=e=>!lEdit?'':`<button ${att('hab',e.k)}>${e.t&&!e.v?'Löschen':'Hab ich'}</button>`;
  $('raus').hidden=!off.length;$('ex').value=off.length?alsText():'';
- $('lz').textContent=kauf.length?(off.length?`Noch ${off.length} von ${kauf.length}${pr(kauf)?`, Angebote etwa ${eur(pr(kauf))}`:''}`:'Alles im Wagen'):'Noch nichts zu kaufen';$('n-liste').textContent=off.length||'';$('fort').style.width=(kauf.length?im.length/kauf.length*100:0)+'%';
+ $('lz').textContent=kauf.length?(off.length?`Noch ${off.length} von ${kauf.length}${pr(kauf)?`, etwa ${eur(pr(kauf))}`:''}`:'Alles im Wagen'):'Noch nichts zu kaufen';$('n-liste').textContent=off.length||'';$('fort').style.width=(kauf.length?im.length/kauf.length*100:0)+'%';
  const gr=[...D.maerkte.map(m=>[m.name,sicht.filter(e=>e.o&&O[e.o].m===m.id)]),['Egal in welchem Markt',sicht.filter(e=>!e.o)]];
  $('ll').innerHTML=(kauf.length||da.length?'':`<div class="leer">${kbild('weiss','schlaf')}<h2>Deine Liste ist leer</h2><p>Plan ein Gericht ein, dann stehen alle Zutaten hier, sortiert nach Markt.</p><button class="btn" ${att('tab','gerichte')}>Gericht aussuchen</button></div>`)
  +(kauf.length&&!off.length?`<div class="leer"><h2>Fertig eingekauft</h2><p>Schließ den Einkauf ab, dann ist die Liste frei für Neues. Dein Plan bleibt stehen.</p></div>`:'')
@@ -317,12 +433,13 @@ function vListe(){
 }
 // ---------- Rezept und Kochmodus ----------
 const UHR=$('uhr');let route='';const PFEIL='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-6px" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const ca=x=>'ca. '+eur(Math.max(.01,x));
 const zut=(g,f)=>{const P=[],reg=g.z.map(z=>{const o=O[z.o],n=o&&packs(o,z.u*f);if(o?.s==='check')P.push([o.n,o.info]);return `<div class="zt">${bild(o?.n||z.t)}<div><b>${esc(txt(z.t,f))}</b>${o?`<small><span class="ma">${esc(M[o.m].name)}</span> · ${esc(nackt(o))}${o.lose?'':', '+esc(menge(o,n)).replace(/(\d) (?=\S)/g,'$1\u00a0')}</small>${o.lose?`<small class="gewicht">${/theke/i.test(woher(o))?`${woher(o)==='Frischetheke'?'Frischetheke':'Meist Frischetheke'}: ${Math.round(n*o.lose/10)*10} g abwiegen lassen`:woher(o)==='lose zum Abwiegen'?`Lose: etwa ${Math.round(n*o.lose/10)*10} g abwiegen`:`Packung mit etwa ${Math.round(n*o.lose/10)*10} g suchen, Gewicht schwankt`}, ${je(o)}</small>`:''}${hin([o.von,o.bis])}`:''}</div>${o?`<span>${eur(o.p*n)}</span>`:''}</div>`}).join(''),mit=g.v.filter(v=>/\{/.test(v)),ohne=g.v.filter(v=>!/\{/.test(v));
- return `<h2>Im Angebot</h2>${reg}${mit.length?`<h2>Außerdem</h2><ul class="vr">${mit.map(v=>`<li>${esc(txt(v,f))}</li>`).join('')}</ul>`:''}${ohne.length?`<p class="gw"><b>${mit.length?'Und':'Außerdem'}:</b> ${ohne.map(v=>esc(txt(v,f))).join(', ')}</p>`:''}${P.length?`<div class="tip"><b>Beim Einkauf prüfen</b>${P.map(([n,i])=>`<p>${esc(n)}: ${esc(i)}</p>`).join('')}</div>`:''}`};
+ return `<h2>Im Angebot</h2>${reg}${mit.length?`<h2>Außerdem</h2><ul class="vr">${mit.map(v=>{const[r,n]=mengeV(v),w=ware(r,n*f);return `<li><span>${esc(txt(v,f))}</span>${w?`<i>${ca(wareP(w.x,w.m))}</i>`:''}</li>`}).join('')}</ul>`:''}${ohne.length?`<p class="gw"><b>${mit.length?'Und':'Außerdem'}:</b> ${ohne.map(v=>esc(txt(v,f))).join(', ')}${(s=>s>.005?` <i>${ca(s)}</i>`:'')(rest({[g.id]:f*2})-mit.reduce((a,v)=>{const[r,n]=mengeV(v),w=ware(r,n*f);return a+(w?wareP(w.x,w.m):0)},0))}</p>`:''}<p class="dim ph">Preise mit „ca.“ sind übliche Ladenpreise und geschätzt. Frisches zählt als ganze Packung, Vorräte wie Nudeln oder Öl nur anteilig. Gewürze sind nicht dabei.</p>${P.length?`<div class="tip"><b>Beim Einkauf prüfen</b>${P.map(([n,i])=>`<p>${esc(n)}: ${esc(i)}</p>`).join('')}</div>`:''}`};
 function vDialog(){const m=route.match(/^([gk])-(.+)$/),g=m&&G[m[2]],d=$('d');if(!g){if(d.open)d.close();$('db').innerHTML='';document.body.append($('schweb'));$('schweb').prepend(UHR);return}
  const p=pers(g),f=p/2,im=S.plan[g.id],r=rabatt(g),neu=$('db').dataset.r!==route,y=d.scrollTop;
  if(neu)reiter='zutaten';
- if(m[1]==='g')$('db').innerHTML=`<div class="zur"><button ${att('zu')}>${PFEIL}Zurück</button><button class="tl" ${att('teilen',g.id)}>${TEIL}Teilen</button></div><div class="rez">${pic(g)}<h1>${name(g.n)}</h1><p class="meta">${[g.min+' Min.',esc(g.g.join(', ')),g.vegan?'Vegan':g.veggie?'Vegetarisch':''].filter(Boolean).join(' · ')}</p><p class="fak"><span class="preis">${eur(kosten(g))}</span><span>${eur(kosten(g)/p)} pro Person</span>${r>=10?`<span class="spar">${r} % reduziert</span>`:''}</p>
+ if(m[1]==='g')$('db').innerHTML=`<div class="zur"><button ${att('zu')}>${PFEIL}Zurück</button><button class="tl" ${att('teilen',g.id)}>${TEIL}Teilen</button></div><div class="rez">${pic(g)}<h1>${name(g.n)}</h1><p class="meta">${[g.min+' Min.',esc(g.g.join(', ')),g.vegan?'Vegan':g.veggie?'Vegetarisch':''].filter(Boolean).join(' · ')}</p><p class="fak"><span class="preis">${eur(kosten(g))}</span><span>etwa ${eur(kosten(g)/p)} pro Person</span>${r>=10?`<span class="spar">${r} % reduziert</span>`:''}</p>
  <div class="rt" role="tablist">${[['zutaten','Zutaten'],['schritte','Zubereitung'],...(g.nw?[['werte','Nährwerte']]:[])].map(([k,t])=>`<button role="tab" ${att('reiter',k)} aria-selected="${reiter===k}">${t}</button>`).join('')}</div>
  ${reiter==='zutaten'?`<div class="fp">${regler('port',g.id,p,pw,1,12)}</div>${zut(g,f)}`:reiter==='schritte'?`<ol class="st">${g.s.map(s=>`<li><span>${esc(txt(s,f))}</span></li>`).join('')}</ol>${p>4?'<p class="tip"><b>Viele Personen:</b> Pfanne und Airfryer in mehreren Runden füllen. Große Töpfe und Formen brauchen etwas länger.</p>':''}${g.tipp?`<p class="tip"><b>Tipp:</b> ${esc(g.tipp)}</p>`:''}`:`<dl class="nw">${[['k','Kalorien',' kcal'],['e','Eiweiß',' g'],['kh','Kohlenhydrate',' g'],['f','Fett',' g'],['b','Ballaststoffe',' g']].map(([k,t,e])=>`<div><dt>${t}</dt><dd>${g.nw[k]}${e}</dd></div>`).join('')}</dl><p class="dim nh">Pro Portion, geschätzt aus den Zutatenmengen. Je nach Produkt und Ölmenge kann es abweichen.</p>`}</div><div class="fuss">${im?`<button class="btn z" ${att('ein',g.id)}>Aus dem Plan nehmen</button><button class="btn" ${att('koch',g.id)}>Kochen</button>`:`<button class="btn z" ${att('koch',g.id)}>Kochen</button><button class="btn" ${att('ein',g.id)}>Einplanen</button>`}</div>`;
  else{const K=karten(g),n=K.length,i=Math.min(S.schritt[g.id]||0,n),z=[...g.z.map(z=>z.t),...g.v],viel=t=>{const s=txt(t,f),m=s.match(/^((?:etwa )?[\d½¼¾⅓⅔.,]+(?: (?:g|kg|ml|l|EL|TL|Dosen?|Bund|Zehen?|Scheiben?|Packung(?:en)?|Stück|Stangen?|Gläser|Glas|Prisen?|Beutel|Handvoll))?) (.+)$/);return `<p><b>${m?esc(m[1]):''}</b><span>${esc(m?m[2]:s)}</span></p>`},alle=`<div class="zl">${z.filter(t=>/\{/.test(t)).map(viel).join('')}</div>${z.some(t=>!/\{/.test(t))?`<p class="zo">${z.filter(t=>!/\{/.test(t)).map(t=>esc(txt(t,f))).join(', ')}</p>`:''}`,
@@ -390,7 +507,7 @@ async function teile1(gs,mitListe){if(laeuft)return;const gr=mitListe?alsListe()
  const alsKopie=async()=>{const t=[...(gr.length?['Einkaufsliste\n'+gr.map(([n,l])=>n+'\n'+l.map(z=>'• '+z[0]+(z[1]?', '+z[1]:'')).join('\n')).join('\n\n')]:[]),...gs.map(rezText)].join('\n\n––––––\n\n');try{await navigator.clipboard.writeText(t);meldung('Als Text kopiert. Jetzt in WhatsApp oder Nachrichten einsetzen')}catch(e){meldung('Teilen klappt in dieser Ansicht leider nicht')}};
  if(!DL)return alsKopie();
  laeuft=true;meldung('PDF wird gemacht, einen Moment');
- try{const rezepte=[];for(const g of gs){const p=pers(g),f=p/2;rezepte.push({n:g.n,meta:metaT(g),preis:`Angebote ${eur(kosten(g))}, ${eur(kosten(g)/p)} pro Person`,fuer:pw(p),bild:await bildFuer(g),angebot:g.z.map(z=>{const o=O[z.o],n=o&&packs(o,z.u*f);return o?[txt(z.t,f),`${M[o.m].name} · ${o.n}, ${menge(o,n)}${o.s==='check'?' · Packung prüfen':''}`,eur(o.p*n)]:[txt(z.t,f)]}),sonst:g.v.map(v=>txt(v,f)),schritte:g.s.map(s=>txt(s,f)),tipp:g.tipp,werte:g.nw&&`Pro Portion geschätzt: ${g.nw.k} kcal, ${g.nw.e} g Eiweiß, ${g.nw.kh} g Kohlenhydrate, ${g.nw.f} g Fett`})}
+ try{const rezepte=[];for(const g of gs){const p=pers(g),f=p/2;rezepte.push({n:g.n,meta:metaT(g),preis:`Etwa ${eur(kosten(g))}, ${eur(kosten(g)/p)} pro Person`,fuer:pw(p),bild:await bildFuer(g),angebot:g.z.map(z=>{const o=O[z.o],n=o&&packs(o,z.u*f);return o?[txt(z.t,f),`${M[o.m].name} · ${o.n}, ${menge(o,n)}${o.s==='check'?' · Packung prüfen':''}`,eur(o.p*n)]:[txt(z.t,f)]}),sonst:g.v.map(v=>txt(v,f)),schritte:g.s.map(s=>txt(s,f)),tipp:g.tipp,werte:g.nw&&`Pro Portion geschätzt: ${g.nw.k} kcal, ${g.nw.e} g Eiweiß, ${g.nw.kh} g Kohlenhydrate, ${g.nw.f} g Fett`})}
   const data=await KochPDF({rezepte,liste:gr.length?{unter:`${gs.length} ${gs.length===1?'Gericht':'Gerichte'} · laktose- und glutenfrei`,gruppen:gr}:null,stand:`Angebote ${dt(D.von)} bis ${dt(D.bis)} · Zutatenliste auf der Packung prüfen`});
   const datei=(mitListe?'Kochplan '+D.von:gs[0].n).replace(/[^\p{L}\d ._-]+/gu,' ').replace(/ +/g,' ').trim()+'.pdf';
   await DL.save({filename:datei,data});meldung('Fertig')}
@@ -483,7 +600,7 @@ for(const i of['q','aq'])$(i).addEventListener('keydown',e=>e.key==='Enter'&&e.t
 $('neu').addEventListener('submit',e=>{e.preventDefault();const t=$('extra').value.trim();if(t&&D){if(!S.man.some(m=>m.t===t))S.man.push({t});delete S.x['t:'+t];$('extra').value='';alles()}});
 Promise.all([fetch('daten.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('bilder.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}))]).then(([d,gb])=>{D=d;GB=gb;
  D.maerkte.forEach(m=>M[m.id]=m);D.angebote=D.angebote.filter(a=>M[a.m]);D.angebote.forEach(a=>{a.von??=M[a.m].von;a.bis??=M[a.m].bis;O[a.id]=a});
- D.von=D.angebote.reduce((x,a)=>a.von<x?a.von:x,'9999');D.bis=D.angebote.reduce((x,a)=>a.bis>x?a.bis:x,'0000');NOCH=D.bis>=HEUTE;D.gerichte.forEach(g=>G[g.id]=g);
+ D.von=D.angebote.reduce((x,a)=>a.von<x?a.von:x,'9999');D.bis=D.angebote.reduce((x,a)=>a.bis>x?a.bis:x,'0000');NOCH=D.bis>=HEUTE;EIG=Object.assign({},...D.gerichte.map(g=>g.pv||{}));D.gerichte.forEach(g=>G[g.id]=g);
  pruef(S);S.uhr=S.uhr.filter(t=>t.u&&t.bis>Date.now()-6e5);$('q').value=S.q;
  tage();$('zeit').textContent=`Angebote ${dt(D.von)} bis ${dt(D.bis)}, geprüft ${dt(D.maerkte.reduce((x,m)=>m.stand<x?m.stand:x,'9999'))}`.replace(/(Mo|Di|Mi|Do|Fr|Sa|So)\.?, /g,'');
  const ohne=D.maerkte.filter(m=>!D.angebote.some(a=>a.m===m.id&&a.bis>=HEUTE)),lang=D.maerkte.filter(m=>!ohne.includes(m)&&heute-tag(m.stand)>4.5*864e5),nenn=l=>esc(l.map(m=>m.name).join(', '));
