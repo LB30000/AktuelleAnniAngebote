@@ -20,15 +20,15 @@ function male(img,name,i,x,r,schatten){g.setTransform(k,0,0,k,0,0);g.clearRect(0
 const sichtbar=()=>{const s=document.getElementById('such'),n=document.querySelector('nav').getBoundingClientRect().top,r=s&&s.offsetParent&&s.getBoundingClientRect();return[r&&r.top<4?r.bottom:0,n]};
 const textEnde=el=>{let m=0;for(const e of el){const r=document.createRange();r.selectNodeContents(e);m=Math.max(m,r.getBoundingClientRect().right)}return m};
 // Jeder Platz: art, hol() liefert {x, b, breite, frei} in Dokumentkoordinaten; b ist der Boden, frei der linke Rand des freien Stücks
-function plaetze(){const[o,u]=sichtbar(),l=[],add=(art,hol)=>{const p=hol();if(p&&p.b-scrollY-H>o-6&&p.b-scrollY<u-2)l.push({art,hol})},da=e=>e&&e.isConnected&&e.offsetParent,rand=()=>document.documentElement.clientWidth;
+function plaetze(){const[o,u]=sichtbar(),l=[],add=(art,hol)=>{const p=hol();if(p&&p.b-document.getElementById('seite').scrollTop-H>o-6&&p.b-document.getElementById('seite').scrollTop<u-2)l.push({art,hol})},da=e=>e&&e.isConnected&&e.offsetParent,rand=()=>document.documentElement.clientWidth;
  // im Gerichtbild, unten auf dem Tisch
- document.querySelectorAll('#gl .k .o').forEach(b=>{const s=`#gl .o[data-i="${CSS.escape(b.dataset.i)}"] .pic`;add('bild',()=>{const e=document.querySelector(s);if(!da(e?.parentNode))return null;const r=e.getBoundingClientRect();return{x:r.left,b:r.bottom+scrollY-1,breite:r.width,frei:0}})});
+ document.querySelectorAll('#gl .k .o').forEach(b=>{const s=`#gl .o[data-i="${CSS.escape(b.dataset.i)}"] .pic`;add('bild',()=>{const e=document.querySelector(s);if(!da(e?.parentNode))return null;const r=e.getBoundingClientRect();return{x:r.left,b:r.bottom+document.getElementById('seite').scrollTop-1,breite:r.width,frei:0}})});
  // oben auf den Karten einer Reihe, neben der Überschrift
- document.querySelectorAll('.regal').forEach((x,i)=>add('kante',()=>{const e=document.querySelectorAll('.regal')[i],c=e&&e.querySelector('.pic');if(!da(e)||!c)return null;const f=textEnde(e.querySelectorAll('h2,h2+small'))+8;return rand()-f<92?null:{x:0,b:c.getBoundingClientRect().top+scrollY+3,breite:rand(),frei:f}}));
+ document.querySelectorAll('.regal').forEach((x,i)=>add('kante',()=>{const e=document.querySelectorAll('.regal')[i],c=e&&e.querySelector('.pic');if(!da(e)||!c)return null;const f=textEnde(e.querySelectorAll('h2,h2+small'))+8;return rand()-f<92?null:{x:0,b:c.getBoundingClientRect().top+document.getElementById('seite').scrollTop+3,breite:rand(),frei:f}}));
  // auf der Linie unter einer Produktgruppe
- document.querySelectorAll('#al h2').forEach((x,i)=>add('kante',()=>{const e=document.querySelectorAll('#al h2')[i];if(!da(e))return null;const r=e.getBoundingClientRect();return{x:0,b:r.bottom+scrollY+2,breite:rand(),frei:textEnde([e])+10}}));
+ document.querySelectorAll('#al h2').forEach((x,i)=>add('kante',()=>{const e=document.querySelectorAll('#al h2')[i];if(!da(e))return null;const r=e.getBoundingClientRect();return{x:0,b:r.bottom+document.getElementById('seite').scrollTop+2,breite:rand(),frei:textEnde([e])+10}}));
  // unten im farbigen Kopf
- for(const v of['v-plan','v-liste','v-angebote'])add('kopf',()=>{const e=document.querySelector('#'+v+' .band');if(!da(e))return null;const r=e.getBoundingClientRect(),f=textEnde([...e.querySelectorAll('h1,p')])+12;return rand()-f<92?null:{x:0,b:r.bottom+scrollY,breite:rand(),frei:f}});
+ for(const v of['v-plan','v-liste','v-angebote'])add('kopf',()=>{const e=document.querySelector('#'+v+' .band');if(!da(e))return null;const r=e.getBoundingClientRect(),f=textEnde([...e.querySelectorAll('h1,p')])+12;return rand()-f<92?null:{x:0,b:r.bottom+document.getElementById('seite').scrollTop,breite:rand(),frei:f}});
  return l}
 // ---------- Szenen: liefern pro Zeichnung [Blatt, Bildnummer, x, Blickrichtung] ----------
 const zw=(a,b)=>a+Math.random()*(b-a),ganz=(a,b)=>Math.floor(zw(a,b+1));
@@ -57,7 +57,7 @@ async function spiel(wunsch){if(an||!cv)return false;const alle=plaetze();if(!al
  const p0=ich===lauf&&ort.hol();if(!p0){if(ich===lauf)an=false;return false}
  W=Math.round(p0.breite);k=Math.min(3,devicePixelRatio||2);cv.width=W*k;cv.height=H*k;Object.assign(cv.style,{width:W+'px',height:H+'px',display:'block',zIndex:ort.art==='kante'?-1:1,borderRadius:ort.art==='bild'?'0 0 18px 18px':'0'});setz(p0);getippt=false;
  const s=ort.art==='bild'?imBild(was):anKante(was,p0.frei);
- return new Promise(fertig=>{let alt=0,rest=TAKT;const bild=t=>{if(ich!==lauf)return fertig(true);if(alt)rest+=Math.min(.25,(t-alt)/1000);alt=t;if(rest>=TAKT){rest%=TAKT;const p=ort.hol(),y=p&&p.b-scrollY,z=p&&Math.abs(p.breite-p0.breite)<2&&y>-20&&y<innerHeight+H?s.next():{done:true};if(z.done){stopp();return fertig(true)}setz(p);const[name,i,x,r]=z.value;male(b[name],name,i,x,r,ort.art!=='kante');jetzt={x}}raf=requestAnimationFrame(bild)};raf=requestAnimationFrame(bild)})}
+ return new Promise(fertig=>{let alt=0,rest=TAKT;const bild=t=>{if(ich!==lauf)return fertig(true);if(alt)rest+=Math.min(.25,(t-alt)/1000);alt=t;if(rest>=TAKT){rest%=TAKT;const p=ort.hol(),y=p&&p.b-document.getElementById('seite').scrollTop,z=p&&Math.abs(p.breite-p0.breite)<2&&y>-20&&y<innerHeight+H?s.next():{done:true};if(z.done){stopp();return fertig(true)}setz(p);const[name,i,x,r]=z.value;male(b[name],name,i,x,r,ort.art!=='kante');jetzt={x}}raf=requestAnimationFrame(bild)};raf=requestAnimationFrame(bild)})}
 function tipp(x,y){if(!an||!jetzt)return false;const q=cv.getBoundingClientRect();if(Math.abs(x-q.left-jetzt.x)>30||y<q.top||y>q.bottom)return false;return getippt=true}
 window.Katzen={start:c=>{cv=c;g=c.getContext('2d')},spiel,stopp,tipp,plaetze,foto:(_,m)=>m==='schlaf'?'katze-schlaf.webp':'katze-sitz.webp',get aktiv(){return an}};
 })();

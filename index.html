@@ -14,7 +14,9 @@
 /* Bewusst immer hell, auch wenn das Handy im Dunkelmodus ist */
 #v-angebote{--band:#ffd3a1}#v-plan{--band:#b9e3ee}#v-liste{--band:#ffe28a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg) var(--blatt) center top/460px 900px;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}body{position:fixed;inset:0;margin:0;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+/* Nur dieser Bereich scrollt, nie die ganze Seite: sonst federt auf dem iPhone alles samt Leiste ins Schwarze */
+#seite{position:absolute;inset:0;isolation:isolate;overflow:hidden auto;overscroll-behavior:none;background:var(--bg) var(--blatt) center top/460px 900px local;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,.preis,.zahl{font-family:Gabarito,Figtree,sans-serif;line-height:1.1;margin:0}
 h1{font-size:34px;font-weight:800}h2{font-size:24px}h3{font-size:19px}p{margin:0}.dim,small{color:var(--dim);font-size:14px}
 .w{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
@@ -30,7 +32,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 .reg button{width:44px;height:44px;border-radius:50%;border:0;background:none;font-size:26px;line-height:1}.reg button:disabled{opacity:.3}.reg output{font-weight:700;min-width:5.6em;text-align:center;white-space:nowrap}
 #alarm p{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:14px}
 </style>
-<div class="w" id="alarm"></div>
+<main id="seite"><div class="w" id="alarm"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="icons"></defs></svg>
 <section id="v-gerichte"><div class="band"><div class="w"><div><h1>Was kochen wir?</h1><p id="zeit">Angebote werden geladen</p></div><div class="wahl"><div id="pers"></div></div></div></div><div id="halt" hidden><select id="tagG" class="tag" aria-label="Einkaufstag"></select></div>
 <div class="w"><div id="such"><div class="su"><div class="sf"><input id="q" type="search" placeholder="Gericht, Zutat" aria-label="Gericht oder Zutat suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button data-a="leer" data-i="q" aria-label="Suche löschen">×</button></div><button class="fi" data-a="filter" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filter<i id="n-f"></i></button></div><div class="aktiv" id="fchips"></div></div><div id="regale"></div><div class="kopf"><h2 id="gz">Alle Gerichte</h2><select id="sort" aria-label="Sortieren"><option value="preis">Günstigste zuerst</option><option value="rabatt">Größter Rabatt</option><option value="zeit">Schnellste zuerst</option><option value="kcal">Wenigste Kalorien</option><option value="eiweiss">Meistes Eiweiß</option></select></div><div id="gl" class="grid"></div><div id="kk"></div></div></section>
@@ -38,14 +40,14 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 <div class="w"><div class="sf"><input id="aq" type="search" placeholder="Produkt, Marke oder Art suchen" aria-label="Produkt suchen" autocomplete="off" autocorrect="off" enterkeyhint="search"><button data-a="leer" data-i="aq" aria-label="Suche löschen">×</button></div><div class="azeile" id="achips"></div><div id="al"></div><div id="quellen"></div></div></section>
 <section id="v-plan" hidden><div class="band"><div class="w"><div><h1>Dein Plan</h1><p id="pz"></p></div></div></div><div class="w"><div id="pl"></div></div></section>
 <section id="v-liste" hidden><div class="band"><div class="w kz"><div><h1>Einkaufen</h1><p id="lz"></p></div><button class="rund" id="lteil" data-a="lteil" aria-label="Liste teilen"></button></div><div class="w"><div class="seg2" role="tablist" id="ltab"></div></div></div>
-<div class="w"><div id="ll"></div><form id="neu"><input id="extra" placeholder="Etwas dazuschreiben" aria-label="Eigener Eintrag" autocomplete="off" enterkeyhint="done"><button class="btn" aria-label="Auf die Liste setzen">+</button></form></div></section>
+<div class="w"><div id="ll"></div><form id="neu"><input id="extra" placeholder="Etwas dazuschreiben" aria-label="Eigener Eintrag" autocomplete="off" enterkeyhint="done"><button class="btn" aria-label="Auf die Liste setzen">+</button></form></div></section><canvas id="katze" aria-hidden="true"></canvas></main>
 <style>
 #q,#aq,#extra{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:0 16px;margin-top:14px}
 .sf{position:relative}.sf input{padding-right:52px!important;-webkit-appearance:none;appearance:none}.sf input::-webkit-search-cancel-button{display:none}.sf button{position:absolute;right:3px;top:17px;width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:var(--dim)}.sf input:placeholder-shown+button{display:none}#such{position:sticky;top:0;z-index:3;background:var(--bg);margin-inline:calc(-1*max(16px,3vw));padding:1px max(16px,3vw) 4px}#such .chips{margin-inline:calc(-1*max(16px,3vw));padding-inline:max(16px,3vw)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 3px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:44px;padding:0 15px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chips .fi{background:var(--soft)}.k .nz{color:var(--ink);font-weight:600}
-#fd{border:0;padding:0;margin:auto auto 0;width:min(560px,100%);max-width:100%;max-height:92dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink)}#fd::backdrop{background:rgba(31,58,38,.45)}#fb{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 18px}@media(min-width:700px){#fd{margin:auto;border-radius:24px}}
+#fd{border:0;padding:0;margin:auto auto 0;width:min(560px,100%);max-width:100%;max-height:92dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink)}#fd::backdrop{background:rgba(31,58,38,.45)}#fb{max-height:92dvh;overflow-y:auto;overscroll-behavior:none;padding:0 18px}@media(min-width:700px){#fd{margin:auto;border-radius:24px}}
 .fk{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px;z-index:1}.fk h2{margin:0;border:0;padding:0}.fk .zu{width:44px;height:44px;border:0;background:none;font-size:28px;line-height:1;color:var(--dim);margin-right:-10px}#fb h3{margin:13px 0 7px;font-size:1rem}
 .fg{display:flex;flex-wrap:wrap;gap:8px}.fg.drei{display:grid;grid-template-columns:repeat(3,auto)}.fg button{min-height:44px;padding:0 12px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}.fg small{color:var(--dim);font-weight:500}.fg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.fg [aria-pressed=true] small{color:var(--bg)}.fn{margin:18px 0 8px}.fn .dim{margin:12px 0 0;font-size:15px}
 .ff{position:sticky;bottom:0;background:var(--bg);display:flex;gap:8px;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px))}@media(max-width:359px){.fg.drei button{padding:0 6px;font-size:15px}.fg.drei{gap:6px}.ff .btn{font-size:15px}}.ff .btn{flex:1 1 auto;padding:0 12px;white-space:nowrap}.ff .btn:disabled{opacity:.45}
@@ -93,7 +95,7 @@ textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.45;color:in
 <dialog id="fd" tabindex="-1" aria-label="Filter"><div id="fb"></div></dialog>
 <dialog id="d" tabindex="-1" aria-label="Rezept"><div id="db"></div></dialog>
 <style>
-dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--bg) var(--blatt) center top/460px 900px;color:var(--ink);overflow-y:auto;overscroll-behavior:contain}dialog::backdrop{background:var(--bg)}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--bg) var(--blatt) center top/460px 900px;color:var(--ink);overflow-y:auto;overscroll-behavior:none}dialog::backdrop{background:var(--bg)}
 .zur .tl{margin-left:auto;padding:0 16px 0 12px}.btn svg{vertical-align:-4px;margin-right:7px}.konto{text-align:center;color:var(--dim);font-size:14px;margin:12px 0 0}dialog:focus,dialog:focus-visible{outline:none}.proz{display:block;color:var(--rab)!important;font-weight:700}.rw{margin:2px 0 6px;font-size:14px}.gewicht{display:block;color:var(--warn)!important;font-weight:600}.ma{font-weight:700;color:var(--ink);white-space:nowrap}#db{max-width:680px;margin:auto;min-height:100%;display:flex;flex-direction:column}
 .zur{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:var(--bg);padding:6px 16px}.zur b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zur button{flex:none;white-space:nowrap;min-height:44px;display:flex;align-items:center;gap:6px;border:0;border-radius:22px;background:var(--soft);font-weight:700;padding:0 18px 0 12px}
 .rez{padding:0 16px 24px;flex:1}.rez .pic{aspect-ratio:16/9}.rez h1{margin:14px 0 4px;font-size:28px;line-height:1.15;text-wrap:balance}.rez h2{margin:20px 0 4px;font-size:19px}.meta{color:var(--dim);margin:0 0 10px}.rt{display:flex;background:var(--soft);border-radius:14px;padding:4px;position:sticky;top:60px;z-index:2}.rt button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;font-weight:700;color:var(--dim);padding:0 4px}.rt [aria-selected=true]{background:var(--rot);color:var(--aufrot)}.fp{margin-top:14px}.fp .reg{width:100%;justify-content:space-between}.gw{margin:12px 0 0;line-height:1.5}.tip p{margin:4px 0 0}
@@ -126,7 +128,7 @@ nav i{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;height:20px;
 #katze{position:absolute;display:none;pointer-events:none}
 #kk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--soft);border-radius:20px;padding:14px 18px;margin-top:34px}#kk img{width:52px;height:46px;object-fit:contain}#kk b{flex:1 1 110px}#kk .btn{flex:1 1 auto}
 .leer img{display:block;width:84px;height:53px;object-fit:contain;margin:0 auto 10px}
-</style><canvas id="katze" aria-hidden="true"></canvas>
+</style>
 <script src="katze.js"></script>
 <script src="pdf.js"></script>
 <nav aria-label="Bereiche"><div>
@@ -137,7 +139,7 @@ nav i{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;height:20px;
 </div></nav>
 <script>
 {
-const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=i=>document.getElementById(i),SE=$('seite'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const eur=x=>Number(x).toFixed(2).replace('.',',')+' €';
 const tag=d=>{const[y,m,t]=d.split('-').map(Number);return new Date(y,m-1,t)};
 const dt=d=>tag(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
@@ -566,13 +568,14 @@ function nachbar(r){
 const teileW=()=>route[0]==='k'?[$('db').querySelector('.ks')]:route[0]==='g'?unterReiter():S.v==='liste'&&($('ll'))&&T.zielHeim?[$('ll')]:[$('v-'+S.v)];
 let T=null;const los0=()=>{if(T){T.els?.forEach(e=>{e.style.transform='';e.style.opacity=''})}T=null};
 document.addEventListener('touchstart',e=>{los0();if(e.touches.length>1||!D)return;const p=e.touches[0],z=e.target;z.addEventListener('touchend',ende,{once:true});const dlg=$('fd').open?$('fd'):$('d').open?$('d'):null,roll=dlg===$('fd')?$('fb'):dlg;
- T={x:p.clientX,y:p.clientY,t:e.timeStamp,quer:p.clientX>24&&p.clientX<innerWidth-24&&!z.closest('.regal .r,.chips,nav,#schweb')&&!(z===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(z.tagName)&&z.type!=='checkbox'),dlg,roll,oben:!!dlg&&roll.scrollTop<=0&&route[0]!=='k'&&!z.closest('input,select,textarea')||dlg===$('fd')&&roll.scrollTop<=0};},{passive:true});
+ T={x:p.clientX,y:p.clientY,t:e.timeStamp,quer:p.clientX>24&&p.clientX<innerWidth-24&&!z.closest('.regal .r,.chips,nav,#schweb')&&!(z===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(z.tagName)&&z.type!=='checkbox'),dlg,roll,fest:!!z.closest('nav,#schweb'),oben:!!dlg&&roll.scrollTop<=0&&route[0]!=='k'&&!z.closest('input,select,textarea')||dlg===$('fd')&&roll.scrollTop<=0};},{passive:true});
 document.addEventListener('touchmove',e=>{if(!T)return;if(e.touches.length>1)return los0();const p=e.touches[0],dx=p.clientX-T.x,dy=p.clientY-T.y;
  if(!T.art){if(Math.hypot(dx,dy)<9)return;
   if(T.quer&&Math.abs(dx)>Math.abs(dy)*1.4&&!$('fd').open){T.art='quer';T.zielHeim=S.v==='liste'&&!route&&lHeim!==(dx<0);T.els=teileW().filter(Boolean);KA?.stopp()}
-  else if(T.oben&&dy>0&&dy>Math.abs(dx)*1.4)T.art='zieh';else{T=null;return}
+  else if(T.oben&&dy>0&&dy>Math.abs(dx)*1.4)T.art='zieh';else if(Math.abs(dy)>=Math.abs(dx)&&(T.fest||(T.roll||SE).scrollHeight<=(T.roll||SE).clientHeight+1))T.art='sperr';else{T=null;return}
   T.x=p.clientX;T.y=p.clientY;return e.cancelable&&e.preventDefault()}
  if(e.cancelable)e.preventDefault();
+ if(T.art==='sperr')return;
  if(T.art==='quer'){const r=dx<0?1:-1,f=nachbar(r);T.dx=dx;T.f=f;T.r=r;const w=f?dx*.6:dx*.18;T.els.forEach(x=>{x.style.transform=`translateX(${w}px)`;x.style.opacity=f?Math.max(.45,1-Math.abs(dx)/520):1});
   if(!route&&f&&!T.zielHeim)document.querySelector('nav').style.setProperty('--n',TABS.indexOf(S.v)-Math.max(-1,Math.min(1,dx/innerWidth)));
   const weit=!!f&&Math.abs(dx)>70;if(weit&&!T.weit)fuehl(6);T.weit=weit}
@@ -591,32 +594,34 @@ document.addEventListener('click',e=>{if(lang&&e.isTrusted&&e.target.closest('.k
 // Minuten laufen weiter, solange man + oder − gedrückt hält
 let lauft;const haltAus=()=>{clearTimeout(lauft);clearInterval(lauft)};document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-a=eigm]');haltAus();if(b)lauft=setTimeout(()=>{lauft=setInterval(()=>{if(!b.isConnected)return haltAus();AK.eigm(b.dataset.i);fuehl(4)},90)},420)});for(const x of['pointerup','pointercancel','pointerleave'])document.addEventListener(x,haltAus);
 const FUEHL=new Set(['ein','plus','heim','timer','eigs','schritt','gekocht','port','pers','vn','vor','uhrweg','uhrgut','fertig','tausch','f']);
+// Springt sofort an eine Stelle und hält dabei den Schwung vom letzten Scrollen an
+const ruck=y=>{SE.style.overflowY='hidden';SE.scrollTop=y;SE.offsetHeight;SE.style.overflowY='';SE.scrollTop=y};
 const TABS=['gerichte','angebote','plan','liste'],pos={};let tiefe=0;
 const geh=h=>{tiefe++;location.hash=h};
 function gehZu(){let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}
- const alt=S.v;if(TABS.includes(h)){if(h!==alt){pos[alt]=scrollY;bleibt.clear()}S.v=h;route=''}else {route=/^[gk]-/.test(h)?h:'';$('toast').innerHTML=''}
+ const alt=S.v;if(TABS.includes(h)){if(h!==alt){pos[alt]=SE.scrollTop;bleibt.clear()}S.v=h;route=''}else {route=/^[gk]-/.test(h)?h:'';$('toast').innerHTML=''}
  TABS.forEach(v=>$('v-'+v).hidden=S.v!==v);if(S.v!==alt)gleit([$('v-'+S.v)],TABS.indexOf(S.v)>TABS.indexOf(alt)?1:-1);document.querySelector('nav').style.setProperty('--n',TABS.indexOf(S.v));document.querySelectorAll('nav button').forEach(b=>b.dataset.i===S.v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- if(D){alles();wach(route[0]==='k')}if(S.v!==alt)scrollTo(0,pos[S.v]||0)}
+ if(D){alles();wach(route[0]==='k')}if(S.v!==alt)ruck(pos[S.v]||0)}
 addEventListener('hashchange',gehZu);
 const zu=()=>{const h=location.hash;if(tiefe>0){tiefe--;history.back();setTimeout(()=>{if(location.hash===h)location.hash=S.v},300)}else location.hash=S.v};
 $('d').addEventListener('cancel',e=>{e.preventDefault();zu()});
 // ---------- Was Knöpfe tun ----------
 const AK={
- tab:i=>{if(i===S.v)return scrollTo({top:0,behavior:'smooth'});geh(i);if(matchMedia('(pointer:coarse)').matches&&(S.tabs=(S.tabs||0)+1)===5)setTimeout(()=>meldung('Tipp: Zwischen den Seiten kannst du auch wischen'),400)},auf:i=>geh('g-'+i),zu,
+ tab:i=>{if(i===S.v)return SE.scrollTo({top:0,behavior:'smooth'});geh(i);if(matchMedia('(pointer:coarse)').matches&&(S.tabs=(S.tabs||0)+1)===5)setTimeout(()=>meldung('Tipp: Zwischen den Seiten kannst du auch wischen'),400)},auf:i=>geh('g-'+i),zu,
  koch:i=>{if(!S.uhr.some(t=>t.i===i)&&(S.schritt[i]||0)>=karten(G[i]).length)S.schritt[i]=0;zutK=0;geh('k-'+i)},
  pers:(_,v)=>tu(()=>{S.pers+=+v;S.port={}}),
  port:(i,v)=>tu(()=>{const n=pers(G[i])+ +v;if(S.plan[i])planen(i,n);else S.port[i]=n}),
  ein:i=>S.plan[i]?tu(()=>planen(i,0),'Aus dem Plan genommen'):tu(()=>planen(i,pers(G[i])),()=>`Für ${pw(S.plan[i])} eingeplant und auf der Liste`),
- f:i=>tu(()=>{S.f=S.f.includes(i)?S.f.filter(x=>x!==i):[...S.f.filter(x=>x!==GEGEN[i]),i]}),filter:()=>{$('fd').showModal();$('fd').focus();vGerichte()},filterzu:()=>$('fd').close(),fweg:()=>tu(()=>{S.f=[];S.tag='';tage()}),tagweg:()=>tu(()=>{S.tag='';tage()}),reiter:i=>{reiter=i;vDialog()},mehrP:i=>{offenP=offenP===i?'':i;vPlan()},vauf:()=>{vAuf=!vAuf;vPlan()},rueber:i=>{if(i==='angebote')aq=$('aq').value=S.q.trim();else S.q=$('q').value=aq.trim();geh(i);if(i==='angebote')vAngebote();else{vGerichte();save()}scrollTo(0,0)},amalle:()=>tu(()=>{aStark=false;S.m='alle';S.tag='';tage()}),leer:i=>{$(i).value='';if(i==='q')S.q='';else aq='';$(i).focus();alles()},fleer:()=>{S.f=[];S.q=$('q').value='';alles()},
+ f:i=>tu(()=>{S.f=S.f.includes(i)?S.f.filter(x=>x!==i):[...S.f.filter(x=>x!==GEGEN[i]),i]}),filter:()=>{$('fd').showModal();$('fd').focus();vGerichte()},filterzu:()=>$('fd').close(),fweg:()=>tu(()=>{S.f=[];S.tag='';tage()}),tagweg:()=>tu(()=>{S.tag='';tage()}),reiter:i=>{reiter=i;vDialog()},mehrP:i=>{offenP=offenP===i?'':i;vPlan()},vauf:()=>{vAuf=!vAuf;vPlan()},rueber:i=>{if(i==='angebote')aq=$('aq').value=S.q.trim();else S.q=$('q').value=aq.trim();geh(i);if(i==='angebote')vAngebote();else{vGerichte();save()}SE.scrollTo(0,0)},amalle:()=>tu(()=>{aStark=false;S.m='alle';S.tag='';tage()}),leer:i=>{$(i).value='';if(i==='q')S.q='';else aq='';$(i).focus();alles()},fleer:()=>{S.f=[];S.q=$('q').value='';alles()},
  am:i=>tu(()=>S.m=i),astark:()=>{aStark=!aStark;mehr.delete('Mindestens 30 % reduziert');vAngebote()},aalles:()=>tu(()=>S.alles=!S.alles),mehr:k=>{mehr.add(k);vAngebote()},
  plus:i=>posten().some(e=>e.o===i)?tu(()=>weg('o:'+i),'Von der Liste genommen'):tu(()=>{delete S.weg['o:'+i];if(!posten().some(e=>e.o===i))S.man.push({o:i})},'Steht auf der Einkaufsliste'),
  vm:i=>tu(()=>S.vm=i),vv:i=>tu(()=>S.vv=S.vv===i?'':i),vn:(_,v)=>tu(()=>S.vn+=+v),
- vor:()=>{let n=0;tu(()=>{for(;n<S.vn;n++){const g=vorschlag();if(!g)break;planen(g.id,pers(g))}},()=>n?`${n} ${n===1?'Gericht':'Gerichte'} eingeplant`:'Dafür gibt es gerade kein weiteres Gericht');if(n){vAuf=false;offenP='';vPlan();scrollTo({top:0,behavior:'smooth'})}},
+ vor:()=>{let n=0;tu(()=>{for(;n<S.vn;n++){const g=vorschlag();if(!g)break;planen(g.id,pers(g))}},()=>n?`${n} ${n===1?'Gericht':'Gerichte'} eingeplant`:'Dafür gibt es gerade kein weiteres Gericht');if(n){vAuf=false;offenP='';vPlan();SE.scrollTo({top:0,behavior:'smooth'})}},
  tausch:i=>{let g;tu(()=>{const p=S.plan[i];planen(i,0);g=vorschlag([i]);planen(g?g.id:i,p)},()=>g?`Getauscht gegen ${g.n}`:'Kein anderes Gericht passt')},
  planleer:()=>tu(()=>Object.keys(S.plan).forEach(i=>G[i]?planen(i,0):delete S.plan[i]),'Plan geleert'),
  teilen:i=>teile1([G[i]],false),teilplan:()=>teile1(Object.keys(S.plan).filter(i=>G[i]&&!S.fertig[i]).map(i=>G[i]),true),
  fertig:i=>tu(()=>{offenP='';delete S.fertig[i]}),
- ltab:k=>{const w=lHeim!==(k==='1');lHeim=k==='1';vListe();scrollTo(0,0);if(w)gleit([$('ll')],lHeim?1:-1)},
+ ltab:k=>{const w=lHeim!==(k==='1');lHeim=k==='1';vListe();ruck(0);if(w)gleit([$('ll')],lHeim?1:-1)},
  heim:k=>tu(()=>{const std=HEIM.find(x=>'h:'+x[0]===k)[2],a=hatDa(k);delete S.x[k];delete S.weg[k];if(std){if(a)S.da[k]=false;else delete S.da[k]}else if(a)delete S.da[k];else S.da[k]=true}),
  lteil:async()=>{const text=alsText();if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);meldung('Liste kopiert. Du kannst sie jetzt überall einfügen')}catch(e){meldung('Teilen geht hier leider nicht')}},
  schritt:(i,v)=>{zutK=0;S.schritt[i]=Math.min(karten(G[i]).length,Math.max(0,(S.schritt[i]||0)+ +v));alles();$('d').scrollTop=0;gleit([$('db').querySelector('.ks')],+v>0?1:-1)},
