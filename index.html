@@ -104,7 +104,7 @@ dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-h
 .vr{padding:0;margin:0;list-style:none}.vr li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
 .gw i{font-style:normal;color:var(--dim);white-space:nowrap}.vr i{flex:none;font-style:normal;font-weight:500;color:var(--dim)}.ph{margin:14px 0 0;font-size:15px;line-height:1.4}.st{padding:0;margin:0;list-style:none;counter-reset:s}.st li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px;padding:10px 0}.st li::before{content:counter(s);font:800 22px/1.2 Gabarito,sans-serif;color:var(--rot)}
 .tip{background:var(--soft);border-radius:14px;padding:14px;margin-top:16px}
-.fuss{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}.fuss .btn{flex:1}
+.fuss{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}.fuss .btn{flex:1}
 .koch{flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:14px}.koch details.zu{margin:0}
 .seg{display:flex;gap:5px}.seg i{flex:1;height:7px;border-radius:4px;background:var(--line)}.seg .war{background:#9fce86}.seg .ist{background:var(--rot)}
 .ks{display:flex;flex-direction:column;gap:16px}.ks h2{margin:6px 0 0;font-size:28px}.ks>.dim{margin:4px 0 -10px;font-weight:600}.gr{font:700 clamp(26px,7.4vw,36px)/1.22 Gabarito,sans-serif}.gr p{margin:0;padding:14px 0;border-bottom:2px solid var(--line);overflow-wrap:break-word;hyphens:manual}.gr p:first-child{padding-top:0}.gr p:last-child{border:0;padding-bottom:0}.gr small{display:block;font:600 19px/1.35 Figtree,sans-serif;color:var(--ink);margin-top:6px}.gr b{font-weight:800;color:var(--rot)}
@@ -125,7 +125,7 @@ nav i{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;height:20px;
 </style>
 <div id="schweb"><div id="uhr"></div><div id="toast" role="status"></div></div>
 <style>
-#katze{position:absolute;display:none;pointer-events:none}
+#katze{position:absolute;display:none;pointer-events:none;z-index:1}#seite>section{position:relative}
 #kk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--soft);border-radius:20px;padding:14px 18px;margin-top:34px}#kk img{width:52px;height:46px;object-fit:contain}#kk b{flex:1 1 110px}#kk .btn{flex:1 1 auto}
 .leer img{display:block;width:84px;height:53px;object-fit:contain;margin:0 auto 10px}
 </style>
@@ -460,7 +460,7 @@ function vDialog(){const m=route.match(/^([gk])-(.+)$/),g=m&&G[m[2]],d=$('d');if
   else if(zutK)$('db').innerHTML=kopf+`<div class="ks"><h2>Zutaten</h2>${alle}</div></div><div class="fuss"><button class="btn" ${att('zutk')}>Zurück zum Schritt</button></div>`;
   else{const dazu=neuIn(g,i-1);
    $('db').innerHTML=kopf+`<div class="ks gk"><div class="gr">${K[i-1].l.map(l=>`<p>${esc(txt(l.t,f)).replace(/\d+(?: bis \d+)? (?:Minuten?|Stunden?|°C)|\d+ °C/g,'<b>$&</b>')}${l.h?`<small>${esc(txt(l.h,f))}</small>`:''}</p>`).join('')}</div>${dazu.length?`<div class="zl">${dazu.map(viel).join('')}</div>`:''}<div id="tm"></div></div></div><div class="fuss"><button class="btn z eck" ${att('schritt',g.id,-1)} aria-label="Schritt zurück">${PFEIL}</button>${i<n?`<button class="btn" ${att('schritt',g.id,1)}>Weiter</button>`:`<button class="btn" ${att('gekocht',g.id)}>Fertig gekocht</button>`}</div>`}}
- window.Katzen?.stopp();$('db').dataset.r=route;if(!d.open){d.showModal();d.focus()}d.append($('schweb'));($('slot')||$('schweb')).prepend(UHR);uhrBar=uhrKarte='';uhr();d.scrollTop=neu?0:y}
+ $('db').dataset.r=route;if(!d.open){d.showModal();d.focus()}d.append($('schweb'));($('slot')||$('schweb')).prepend(UHR);uhrBar=uhrKarte='';uhr();d.scrollTop=neu?0:y}
 let wl;const wach=async an=>{try{if(an&&!wl)wl=await navigator.wakeLock.request('screen');else if(!an&&wl){await wl.release();wl=null}}catch(e){wl=null}};
 // Beim Verlassen der App gibt das Handy die Sperre selbst frei, danach neu holen
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&route[0]==='k'){wl=null;wach(true)}});
@@ -495,16 +495,14 @@ function uhr(){const J=Date.now(),kr=route.match(/^k-(.+)$/)?.[1],g=kr&&G[kr],sc
  if(hb!==uhrBar)UHR.innerHTML=uhrBar=hb;
  const tm=$('tm');if(tm&&g){const an=t=>`<div class="tk an ${kl(t)}"><b>${esc(sagt(t))}</b><strong data-z="${t.u}"></strong><i class="bk"><i data-b="${t.u}"></i></i><div class="kn">${knopf(t)}</div></div>`,hk=zeiten(g).filter(z=>z.s===sch).map(z=>{const t=S.uhr.find(t=>t.i===kr&&t.k===z.k);return t?an(t):`<div class="tk"><span><b>${esc(z.n)}</b></span><button class="btn" ${att('timer',kr,z.k)}>${z.min%60?z.min+' Min.':z.min/60+' Std.'} starten</button></div>`}).join('')+(()=>{const e=eigen(g,sch),t=S.uhr.find(t=>t.i===kr&&t.k==='e'+sch);if(t)return an(t);if(!e)return'';return e.gross||eigAuf===kr+sch?`<div class="tk eig"><span><b>${esc(e.n)}</b>${e.pack?'<small>Zeit steht auf der Packung</small>':''}</span><div class="em"><button data-a="eigm" data-i="-1" aria-label="Eine Minute weniger">−</button><label><input id="eigz" type="text" inputmode="numeric" maxlength="3" aria-label="Minuten"> Min.</label><button data-a="eigm" data-i="1" aria-label="Eine Minute mehr">+</button></div><button class="btn" data-a="eigs">Starten</button></div>`:'<button class="txt eb" data-a="eiga">Eigenen Timer stellen</button>'})();if(hk!==uhrKarte){tm.innerHTML=uhrKarte=hk;if($('eigz'))$('eigz').value=eigen(g,sch).min}}
  for(const t of S.uhr){const x=Math.max(0,Math.ceil((t.bis-J)/1000)),z=t.da?'0:00':x>=3600?Math.floor(x/3600)+':'+String(Math.floor(x/60)%60).padStart(2,'0')+':'+String(x%60).padStart(2,'0'):Math.floor(x/60)+':'+String(x%60).padStart(2,'0');document.querySelectorAll(`[data-z="${t.u}"]`).forEach(e=>{if(e.textContent!==z)e.textContent=z});document.querySelectorAll(`[data-b="${t.u}"]`).forEach(e=>e.style.width=Math.max(0,Math.min(100,100-(t.bis-J)/t.dur*100))+'%')}}
-// ---------- Katzen (katze.js): kommen ab und zu unten vorbei, nie beim Kochen, Tippen oder wenn eine Meldung zu sehen ist ----------
-const KA=window.Katzen,RUHIG=matchMedia('(prefers-reduced-motion:reduce)');let kt;
-const KATZENPAUSE=()=>25000+Math.random()*35000;
-const frei=()=>KA&&S.katzen&&!KA.aktiv&&!RUHIG.matches&&!document.hidden&&!$('d').open&&!$('toast').innerHTML&&!S.uhr.length&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
-const planKatze=ms=>{clearTimeout(kt);kt=setTimeout(async()=>{if(frei())await KA.spiel();planKatze(KATZENPAUSE())},ms)};
+// ---------- Katzen (katze.js): wohnen nebenbei in allen Bereichen und in den Rezepten, nur beim Kochen nicht ----------
+const KA=window.Katzen,RUHIG=matchMedia('(prefers-reduced-motion:reduce)');
+const katzenOrt=()=>S.katzen&&KA?.seite(route[0]==='g'?$('d'):route?null:$('v-'+S.v),route||S.v+(S.v==='liste'&&lHeim?'-heim':''));
 const kbild=(f,m)=>KA?`<img src="${KA.foto(f,m)}" alt="">`:'';
 const vKatzen=()=>{if(KA)$('kk').innerHTML=`${kbild('rot',S.katzen?'sitz':'schlaf')}<b>${S.katzen?'Hier wohnen Katzen':'Die Katzen schlafen'}</b>${S.katzen?`<button class="btn" ${att('ruf')}>Rufen</button>`:''}<button class="btn z" ${att('katzen')}>${S.katzen?'Schlafen schicken':'Wecken'}</button>`;else $('kk').hidden=true};
 KA?.start($('katze'));
-document.addEventListener('visibilitychange',()=>document.hidden?KA?.stopp():D&&aufraeumen()&&alles());
-document.addEventListener('click',e=>{if(!e.target.closest('button,a,input,label,select,textarea,summary,dialog'))KA?.tipp(e.clientX,e.clientY)});
+document.addEventListener('visibilitychange',()=>!document.hidden&&D&&aufraeumen()&&alles());
+document.addEventListener('click',e=>{if(!e.target.closest('button,a,input,label,select,textarea,summary'))KA?.tipp(e.clientX,e.clientY)});
 // ---------- Teilen: PDF über das Teilen-Menü des Handys, sonst Text in der Zwischenablage ----------
 const TEIL='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
 let DL=null,laeuft=false;
@@ -582,7 +580,7 @@ document.addEventListener('touchstart',e=>{los0();if(e.touches.length>1||!D)retu
  T={x:p.clientX,y:p.clientY,t:e.timeStamp,quer:p.clientX>24&&p.clientX<innerWidth-24&&!z.closest('.regal .r,.chips,nav,#schweb')&&!(z===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(z.tagName)&&z.type!=='checkbox'),dlg,roll,fest:!!z.closest('nav,#schweb'),oben:!!dlg&&roll.scrollTop<=0&&route[0]!=='k'&&!z.closest('input,select,textarea')||dlg===$('fd')&&roll.scrollTop<=0};},{passive:true});
 document.addEventListener('touchmove',e=>{if(!T)return;if(e.touches.length>1)return los0();const p=e.touches[0],dx=p.clientX-T.x,dy=p.clientY-T.y;
  if(!T.art){if(Math.hypot(dx,dy)<9)return;
-  if(T.quer&&Math.abs(dx)>Math.abs(dy)*1.4&&!$('fd').open){T.art='quer';T.zielHeim=S.v==='liste'&&!route&&lHeim!==(dx<0);T.els=teileW().filter(Boolean);KA?.stopp()}
+  if(T.quer&&Math.abs(dx)>Math.abs(dy)*1.4&&!$('fd').open){T.art='quer';T.zielHeim=S.v==='liste'&&!route&&lHeim!==(dx<0);T.els=teileW().filter(Boolean)}
   else if(T.oben&&dy>0&&dy>Math.abs(dx)*1.4)T.art='zieh';else if(Math.abs(dy)>=Math.abs(dx)&&(T.fest||(T.roll||SE).scrollHeight<=(T.roll||SE).clientHeight+1))T.art='sperr';else{T=null;return}
   T.x=p.clientX;T.y=p.clientY;return e.cancelable&&e.preventDefault()}
  if(e.cancelable)e.preventDefault();
@@ -615,7 +613,7 @@ const statt=h=>{const t=tiefe();location.replace('#'+h);try{history.replaceState
 function gehZu(){let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}
  const alt=S.v;if(TABS.includes(h)){if(h!==alt){pos[alt]=SE.scrollTop;bleibt.clear()}S.v=h;route=''}else {route=/^[gk]-/.test(h)?h:'';$('toast').innerHTML=''}
  TABS.forEach(v=>$('v-'+v).hidden=S.v!==v);if(S.v!==alt)gleit([$('v-'+S.v)],TABS.indexOf(S.v)>TABS.indexOf(alt)?1:-1);document.querySelector('nav').style.setProperty('--n',TABS.indexOf(S.v));document.querySelectorAll('nav button').forEach(b=>b.dataset.i===S.v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- if(D){alles();wach(route[0]==='k')}if(S.v!==alt)ruck(pos[S.v]||0);if(D&&!route)frisch()}
+ if(D){alles();wach(route[0]==='k')}if(S.v!==alt)ruck(pos[S.v]||0);if(D)katzenOrt();if(D&&!route)frisch()}
 addEventListener('hashchange',gehZu);
 const zu=()=>{const h=location.hash;if(tiefe()>0){history.back();setTimeout(()=>{if(location.hash===h)location.hash=S.v},300)}else location.hash=S.v};
 $('d').addEventListener('cancel',e=>{e.preventDefault();zu()});
@@ -636,7 +634,7 @@ const AK={
  planleer:()=>tu(()=>Object.keys(S.plan).forEach(i=>G[i]?planen(i,0):delete S.plan[i]),'Plan geleert'),
  teilen:i=>teile1([G[i]],false),teilplan:()=>teile1(Object.keys(S.plan).filter(i=>G[i]&&!S.fertig[i]).map(i=>G[i]),true),
  fertig:i=>tu(()=>{offenP='';delete S.fertig[i]}),
- ltab:k=>{const w=lHeim!==(k==='1');lHeim=k==='1';vListe();ruck(0);if(w)gleit([$('ll')],lHeim?1:-1)},
+ ltab:k=>{const w=lHeim!==(k==='1');lHeim=k==='1';vListe();ruck(0);katzenOrt();if(w)gleit([$('ll')],lHeim?1:-1)},
  heim:k=>tu(()=>{const std=HEIM.find(x=>'h:'+x[0]===k)[2],a=hatDa(k);delete S.x[k];delete S.weg[k];if(std){if(a)S.da[k]=false;else delete S.da[k]}else if(a)delete S.da[k];else S.da[k]=true}),
  lteil:async()=>{const text=alsText();if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);meldung('Liste kopiert. Du kannst sie jetzt überall einfügen')}catch(e){meldung('Teilen geht hier leider nicht')}},
  schritt:(i,v)=>{zutK=0;S.schritt[i]=Math.min(karten(G[i]).length,Math.max(0,(S.schritt[i]||0)+ +v));save();vDialog();$('d').scrollTop=0;gleit([$('db').querySelector('.ks')],+v>0?1:-1)},
@@ -651,8 +649,8 @@ const AK={
  uhrgut:u=>{const t=S.uhr.find(t=>t.u===u);if(t)t.wg=2;save();uhr()},
  uhrzu:u=>{const t=S.uhr.find(t=>t.u===u);if(!t||!G[t.i])return;S.schritt[t.i]=t.s;save();if(route==='k-'+t.i){alles();$('d').scrollTop=0}else geh('k-'+t.i)},
  uhrweg:u=>{S.uhr=S.uhr.filter(t=>t.u!==u);save();uhr()},
- ruf:async()=>{if(RUHIG.matches)meldung('Auf deinem Handy ist „Bewegung reduzieren“ an, deshalb bleiben die Katzen liegen');else if(KA&&!KA.aktiv&&!await KA.spiel())meldung('Gerade ist hier kein Platz, scroll ein Stück')},
- katzen:()=>{S.katzen=!S.katzen;if(!S.katzen)KA?.stopp();alles();planKatze(S.katzen?600:6e4)},
+ ruf:async()=>{if(KA&&!await KA.ruf())meldung('Gerade ist hier kein Platz, scroll ein Stück')},
+ katzen:()=>{S.katzen=!S.katzen;KA?.schalte(S.katzen);alles();katzenOrt()},
  undo:()=>{if(zurueck){Object.assign(S,JSON.parse(zurueck),{v:S.v,uhr:S.uhr});zurueck=0;$('toast').innerHTML='';alles()}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(S.uhr.length)tonAn();if(b&&D&&!b.disabled){if(FUEHL.has(b.dataset.a))fuehl();AK[b.dataset.a]?.(b.dataset.i,b.dataset.v)}});
 document.addEventListener('change',e=>{const s=e.target.dataset.s;if(s)return tu(()=>S[s]=e.target.value);const k=e.target.dataset.x;if(k){if(e.target.checked){S.x[k]=1;S.xt=Date.now();bleibt.add(k);fuehl()}else delete S.x[k];alles();[...document.querySelectorAll('#ll input')].find(i=>i.dataset.x===k)?.focus({preventScroll:true})}});
@@ -674,7 +672,7 @@ function einlesen(d){D=d;O={};M={};G={};GA={};HEUTE=iso(new Date());heute=tag(HE
 async function laden(){const[d,b]=await Promise.all([fetch('daten.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('daten.json '+r.status);return r.text()}),fetch('bilder.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
  geladen=Date.now();if(b)GB=b;if(d===roh&&HEUTE===iso(new Date()))return false;einlesen(JSON.parse(d));roh=d;return true}
 const kaputt=e=>{console.error(e);if(!D)$('zeit').textContent='Angebote konnten nicht geladen werden. Bitte neu öffnen.'};
-function starten(){$('q').value=S.q;gehZu();verbinde();uhr();setInterval(uhr,500);planKatze(5000)}
+function starten(){$('q').value=S.q;gehZu();verbinde();uhr();setInterval(uhr,500)}
 async function frisch(){const neuerTag=HEUTE!==iso(new Date());if(laedt||document.hidden||D&&(route||$('fd').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')||!neuerTag&&Date.now()-geladen<18e5))return;
  const erst=!D;laedt=true;try{if(await laden())erst?starten():alles()}catch(e){if(D&&neuerTag){einlesen(JSON.parse(roh));alles()}else kaputt(e)}laedt=false}
 document.addEventListener('visibilitychange',frisch);addEventListener('online',frisch);
