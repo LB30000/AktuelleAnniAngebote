@@ -1,5 +1,5 @@
 // Katzen, die nebenbei in der App wohnen. Sie liegen oder sitzen auf Linien und Kanten, dort wo gerade Platz ist,
-// und tun, was Katzen tun: schlafen, schauen, sich putzen, sich strecken, irgendwann woanders sein. Keine Auftritte.
+// und tun, was Katzen tun: schlafen, schauen, sich putzen, sich strecken. Sie sind nur ab und zu da, mal hier, mal dort.
 // Katzen.seite(Behälter, Schlüssel) sagt, wo der Mensch gerade ist. Alles andere entscheidet die Katze.
 (() => {
 // Je Bild: [x, y, Breite, Höhe im Blatt, Lage links, Lage oben], Lage ab Bodenmitte. setz: Stand bis Sitz, lid: Augen halb und ganz zu,
@@ -39,13 +39,13 @@ function*strecke(von,runden,r){let x=von;while(runden>0){const n=runden>4&&Math.
 // ---------- Was sie tut ----------
 function*schaut(){const b=ganz(12,20);yield zieh('auf',0,b,zw(1.1,2));yield halt('auf',b,zw(1.2,4.5));if(Math.random()<.4){yield zieh('auf',b,b-6,.5,weich);yield halt('auf',b-6,zw(.4,1.4));yield zieh('auf',b-6,b,.5,weich);yield halt('auf',b,zw(.6,2))}return b}
 function*geht(){const w=katze.weg;katze.r=w.r;yield*strecke(0,w.runden,w.r);return'weg'}
-function*liegt(){for(;;){tippte=false;for(let n=ganz(7,24);n--&&!tippte;)yield atemzug();const w=tippte?.3:Math.random();
+function*liegt(){for(;;){tippte=false;for(let n=ganz(7,24);n--&&!tippte;)yield atemzug();const w=tippte?.3:uhr>bis&&katze.weg&&katze.hoch===60?1:Math.random();
   if(w<.2)yield zieh('auf',0,7,.7),yield halt('auf',7,zw(.3,1.2)),yield zieh('auf',7,0,1.1);
   else if(w<.72||katze.hoch<60){const b=yield*schaut();yield zieh('auf',b,0,zw(1.4,2.4))}
   else{yield*schaut();yield zieh('auf',18,46,zw(1.5,2.1));yield zieh('auf',46,F.auf.length-1,zw(4.2,5.4));yield{d:zw(.4,1.6),f:()=>({n:'setz',i:0})};
-   if(katze.weg&&Math.random()<.6)return yield*geht();yield zieh('setz',0,26,zw(1.3,1.9));return'sitzt'}}}
+   if(katze.weg&&(uhr>bis||Math.random()<.5))return yield*geht();yield zieh('setz',0,26,zw(1.3,1.9));return'sitzt'}}}
 function*sitzt(){lade('juckt').catch(()=>{});for(;;){tippte=false;for(let ende=uhr+zw(14,55);uhr<ende&&!tippte;){yield sitz(zw(1.2,4.5));const w=Math.random();if(w<.5)yield*blinzeln(w<.12);else if(w<.85)yield wedeln()}
-  if(tippte){yield*blinzeln(true);continue}const w=Math.random();
+  if(tippte){yield*blinzeln(true);continue}const w=uhr>bis&&katze.weg?.9:Math.random();
   if(w<.3){yield zieh('putz',0,42,zw(2.2,2.9));for(let n=ganz(1,3);n--;){const a=ganz(20,30);yield zieh('putz',42,a,zw(.8,1.2),weich);yield zieh('putz',a,42,zw(.8,1.2),weich)}yield zieh('putz',42,0,zw(2.2,2.8))}
   else if(w<.62){yield wedeln();if(blatt.juckt?.bild)yield zieh('kratz',0,F.kratz.length-1,zw(4.1,4.7),u=>u)}
   else if(w<.86){yield zieh('roll',0,F.roll.length-1,zw(4.4,5.6));return'liegt'}
@@ -76,41 +76,41 @@ function plaetze(sichtbar){const[so,su]=sicht(),[,ny]=null0(),h=su-so,o=so-ny,u=
   gut.push({...c,x:x-p.l,hoch,r,weg,tief:hoch===20?TIEF:0});if(gut.length>11)break}
  return gut}
 // ---------- Da sein ----------
-const merk=new Map(); // wo zuletzt eine Katze war: kommt man bald zurück, ist sie noch da
+// Seltene Gäste: Nach jedem Besuch ist überall ein paar Minuten Ruhe, und nie zweimal hintereinander im selben Bereich
+let gesehen=false,bis=0,zuletztWo='';const bereich=()=>wo.replace(/^g-.*/,'rezept').replace(/-heim$/,'');
+const pause=()=>{naechste=Date.now()+(gesehen?zw(5e4,18e4):zw(8e3,25e3));if(gesehen)zuletztWo=bereich();gesehen=false},darf=()=>Date.now()>=naechste&&bereich()!==zuletztWo;
 const setze=()=>{const p=katze&&linie(katze.sel,katze.n,katze.oben);if(!p)return null;cv.style.left=p.l+katze.x-BB/2+'px';cv.style.top=p.y+(katze.tief||0)-BODEN+'px';return p};
 function weg(sanft){lauf++;cancelAnimationFrame(raf);clearTimeout(warte);gen=seg=null;katze=null;if(cv){if(sanft){cv.style.opacity=0;const l=lauf;setTimeout(()=>{if(l===lauf)cv.style.display='none'},350)}else cv.style.display='none'}}
 async function da(ort,pose){weg();const ich=lauf,h=host;katze={...ort,pose,seit:Date.now()};
  try{await Promise.all([lade('ruht'),ort.weg&&lade('lauf')])}catch(e){if(ich===lauf)katze=null;return false}
  if(ich!==lauf||h!==host||!katze)return false;if(cv.parentNode!==host)host.append(cv);if(!setze()){katze=null;return false}
- fell=ort.fell??=eins(NAMEN.filter(n=>n!==fell));katze.fell=fell;k=Math.min(3,devicePixelRatio||2);cv.width=BB*k;cv.height=BH*k;Object.assign(cv.style,{width:BB+'px',height:BH+'px',display:'block',opacity:0,transform:'',zIndex:ort.tief?-1:1});zuletzt='';weit=0;tippte=false;
+ fell=ort.fell??=eins(NAMEN.filter(n=>n!==fell));katze.fell=fell;k=Math.min(3,devicePixelRatio||2);cv.width=BB*k;cv.height=BH*k;Object.assign(cv.style,{width:BB+'px',height:BH+'px',display:'block',opacity:0,transform:'',zIndex:ort.tief?-1:1});zuletzt='';weit=0;tippte=false;gesehen=false;bis=uhr+zw(35,100);
  if(RUHIG.matches)male({n:'atem',i:6,r:katze.r});else{gen=leben(pose);seg=null;alt=0;zeit=0;bild(performance.now())}
  cv.offsetWidth;cv.style.opacity=1;return true}
 const zuSehen=()=>{if(!katze||document.hidden)return false;const r=cv.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
 function bild(t){if(!gen)return;const dt=alt?Math.min(.12,(t-alt)/1000):0;alt=t;uhr+=dt;zeit+=dt;
- while(!seg||zeit>=seg.d){zeit=seg?Math.min(zeit-seg.d,.05):0;const n=gen.next();if(n.done){naechste=Date.now()+zw(9e4,24e4);merk.delete(wo);return weg()}seg=n.value}
+ while(!seg||zeit>=seg.d){zeit=seg?Math.min(zeit-seg.d,.05):0;const n=gen.next();if(n.done){pause();return weg()}seg=n.value}
  male({r:katze.r,...seg.f(zeit/seg.d,uhr)});weiter()}
 // Beim Atmen und Sitzen reichen 25 Bilder pro Sekunde, das schont den Akku. Ist sie nicht im Bild, ruht alles
 const weiter=()=>{cancelAnimationFrame(raf);clearTimeout(warte);if(!zuSehen())return void(alt=0,warte=setTimeout(weiter,400));const los=()=>raf=requestAnimationFrame(bild);if(seg.schnell||seg.d<3&&seg.d>1)los();else warte=setTimeout(los,24)};
 // Hin und wieder nachsehen: Ist sie weit weggescrollt, sucht sie sich ungesehen etwas Neues
 function schau(){if(!an||!host||document.hidden||!cv)return;const jetzt=Date.now();
  if(katze){const p=cv.style.display==='block'&&setze();if(cv.style.display!=='block')return;if(!p)return weg(true);const[so,su]=sicht(),[,ny]=null0(),y=p.y+ny,h=su-so;
-  if(y<so-.8*h||y>su+1.6*h){weit||=jetzt;if(jetzt-weit>4000){weg();merk.delete(wo);naechste=jetzt+zw(2e3,14e3)}}else weit=0;return}
- if(jetzt<naechste)return;naechste=jetzt+zw(2e4,6e4);
+  if(y<so-.8*h||y>su+1.6*h){weit||=jetzt;if(jetzt-weit>4000){weg();pause()}}else weit=0;if(y>so+20&&y-40<su)gesehen=true;return}
+ if(!darf())return;naechste=jetzt+zw(8e3,25e3);
  const neu=plaetze(false);if(neu.length){const o=eins(neu);return void da(o,haltung(o))};
  // Kurze Seite ohne Platz außerhalb des Bildes: ganz selten kommt eine zu Fuß
- if(!RUHIG.matches&&Math.random()<.35){const l=plaetze(true).filter(p=>p.weg);if(l.length)da(eins(l),'kommt')}}
+ if(!RUHIG.matches&&Math.random()<.5){const l=plaetze(true).filter(p=>p.weg);if(l.length)da(eins(l),'kommt')}}
 const haltung=o=>o.hoch<46?'liegt':Math.random()<.5?'liegt':'sitzt';
-function pruef(){if(!katze||cv.style.display!=='block')return;const p=setze();if(!p||p.y<44)return weg(true);const[a,b]=MASS[30],y=p.y,x=p.l+katze.x,r=katze.r,h=katze.pose==='sitzt'?44:29-(katze.tief||0);if(!frei(hindernisse(y-70,y+4),x-(r>0?a:b),y-h,x+(r>0?b:a),y-3)){weg(true);merk.delete(wo);naechste=Date.now()+zw(5e3,2e4)}}
+function pruef(){if(!katze||cv.style.display!=='block')return;const p=setze();if(!p||p.y<44)return weg(true);const[a,b]=MASS[30],y=p.y,x=p.l+katze.x,r=katze.r,h=katze.pose==='sitzt'?44:29-(katze.tief||0);if(!frei(hindernisse(y-70,y+4),x-(r>0?a:b),y-h,x+(r>0?b:a),y-3)){weg(true);pause()}}
 let pt;const wache=new MutationObserver(l=>{if(l.every(m=>(m.target.nodeType===1?m.target:m.target.parentElement)?.closest('#schweb,#tm')||[...m.addedNodes,...m.removedNodes].some(n=>n===cv)))return;clearTimeout(pt);pt=setTimeout(pruef,140)});
-function seite(h,schluessel){if(schluessel===wo&&h===host)return;if(katze&&host)merk.set(wo,{...katze,am:Date.now()});weg();host=h;wo=schluessel;wache.disconnect();naechste=Date.now()+zw(5e3,2e4);if(!h||!an||!cv)return;
+function seite(h,schluessel){if(schluessel===wo&&h===host)return;if(katze&&host){const p=cv.style.display==='block'&&zuSehen();gesehen||=!!p;pause()}weg();host=h;wo=schluessel;wache.disconnect();if(!h||!an||!cv)return;
  wache.observe(h,{childList:true,subtree:true,attributes:true,attributeFilter:['open','hidden']});const ich=lauf;
- setTimeout(()=>{if(ich!==lauf||!host)return;const m=merk.get(wo);merk.delete(wo);if(merk.size>12)merk.clear();
-  if(m&&Date.now()-m.am<24e4){katze=m;const p=linie(m.sel,m.n,m.oben);katze=null;if(p)return void da(m,m.pose==='sitzt'?'sitzt':'liegt').then(pruef)}
-  if(Math.random()<.6){const l=[...plaetze(true),...plaetze(false)],o=l.length&&eins(l);if(o)da(o,haltung(o))}},90)}
+ setTimeout(()=>{if(ich!==lauf||!host)return;if(darf()&&Math.random()<.5){const l=[...plaetze(true),...plaetze(false)],o=l.length&&eins(l);if(o)da(o,haltung(o))}},90)}
 // Rufen: Sie kommt, wenn der Weg frei ist, sonst sitzt sie eben schon da
 async function ruf(){if(!host||!an)return false;const l=plaetze(true).filter(p=>p.hoch>=20),zuFuss=l.filter(p=>p.weg);if(!l.length)return false;const o=eins(zuFuss.length?zuFuss:l);return da(o,zuFuss.length&&!RUHIG.matches?'kommt':haltung(o))}
 function tipp(x,y){if(!katze||cv.style.display!=='block')return false;const r=cv.getBoundingClientRect(),m=r.left+BB/2;return Math.abs(x-m)<34&&y>r.top+8&&y<r.bottom&&(tippte=true)}
 document.addEventListener('visibilitychange',()=>{alt=0;if(!document.hidden&&gen)weiter()});
-setInterval(schau,700);
-window.Katzen={start:c=>{cv=c;g=c.getContext('2d');cv.style.transition='opacity .35s'},seite,ruf,tipp,schalte:x=>{an=x;if(!x){weg();merk.clear();wache.disconnect();host=null;wo=''}},plaetze,foto:(_,m)=>m==='schlaf'?'katze-schlaf.webp':'katze-sitz.webp',get da(){return katze}};
+naechste=Date.now()+zw(6e3,5e4);setInterval(schau,700);
+window.Katzen={start:c=>{cv=c;g=c.getContext('2d');cv.style.transition='opacity .35s'},seite,ruf,tipp,schalte:x=>{an=x;if(!x){weg();wache.disconnect();host=null;wo=''}},plaetze,foto:(_,m)=>m==='schlaf'?'katze-schlaf.webp':'katze-sitz.webp',get da(){return katze}};
 })();
