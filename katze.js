@@ -72,7 +72,10 @@ function hindernisse(o,u){const l=[],[nx,ny]=null0(),dazu=r=>{if(r.width>1&&r.he
    if(/^(IMG|svg|INPUT|SELECT|OUTPUT)$/.test(c.tagName))dazu(r);else{if((c.tagName==='BUTTON'&&!c.matches('.o')||c.matches('.reg'))&&!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(getComputedStyle(c).backgroundColor))dazu(r);lies(c)}}};
  lies(host);return l}
 const frei=(H,l,o,r,u)=>!H.some(h=>h[0]<r&&h[2]>l&&h[1]<u&&h[3]>o);
-const linie=(sel,n,oben)=>{const e=host.querySelectorAll(sel)[n];if(!e||!e.isConnected)return null;const r=e.getBoundingClientRect(),[nx,ny]=null0();return r.width?{y:(oben?r.top+1:r.bottom-1)-ny,l:r.left-nx,r:r.right-nx,voll:!oben&&sel==='.band'}:null};
+const linie=(sel,n,oben)=>{const e=host.querySelectorAll(sel)[n];if(!e||!e.isConnected)return null;const b=e.offsetWidth;if(!b)return null;
+ // feste Lage ohne Verformungen: Gedrückte Zeilen schrumpfen kurz, davon darf sie nicht mitspringen
+ let x=0,y=0;for(let q=e;q&&q!==host;q=q.offsetParent){x+=q.offsetLeft;y+=q.offsetTop;if(q!==e){x+=q.clientLeft;y+=q.clientTop}}for(let q=e.parentElement;q&&q!==host;q=q.parentElement){x-=q.scrollLeft;y-=q.scrollTop}
+ return{y:y+(oben?1:e.offsetHeight-1),l:x,r:x+b}};
 // Halbe Breiten je Haltung, hinten und vorn. 18: schläft halb hinter einer Karte, der Rest schaut heraus
 const TIEF=8,MASS={20:[29,25],30:[29,25],46:[33,26],60:[42,40]};
 function plaetze(sichtbar){const[so,su]=sicht(),[,ny]=null0(),h=su-so,o=so-ny,u=su-ny,W=host.clientWidth,kand=[];
